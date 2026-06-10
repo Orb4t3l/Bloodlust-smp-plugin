@@ -3,14 +3,7 @@ package dev.bloodlust.commands;
 import dev.bloodlust.BloodLust;
 import dev.bloodlust.blood.BloodManager;
 import dev.bloodlust.bloodmoon.BloodMoonManager;
-import dev.bloodlust.items.BloodBottle;
-import dev.bloodlust.items.BloodMace;
-import dev.bloodlust.items.BloodMoonCore;
-import dev.bloodlust.items.BloodboundShield;
-import dev.bloodlust.items.BloodlustBlade;
-import dev.bloodlust.items.CloakOfTheDead;
-import dev.bloodlust.items.DeathRevive;
-import dev.bloodlust.items.ReapersScythe;
+import dev.bloodlust.items.*;
 import dev.bloodlust.listeners.LocalStormManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -45,9 +38,11 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
     private final BloodMoonCore bloodMoonCore;
     private final RecipeViewer recipeViewer;
     private final LocalStormManager localStormManager;
+    private final VoltageCrossbow voltageCrossbow;
 
     private final List<String> subCommands = Arrays.asList("give", "bloodmoon", "blood", "extract", "recipe","storm");
-    private final List<String> itemNames = Arrays.asList("blade", "shield", "cloak", "scythe", "mace", "bottle", "revive", "core");
+    private final List<String> itemNames = Arrays.asList("blade", "shield",
+            "cloak", "scythe", "mace", "bottle", "revive", "core", "crossbow");
     private final List<String> bloodSubCommands = Arrays.asList("add", "remove");
 
     public BloodLustCommand(BloodLust plugin, BloodMoonManager bloodMoonManager,
@@ -55,7 +50,8 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
                             CloakOfTheDead cloakOfTheDead, ReapersScythe reapersScythe,
                             BloodMace bloodMace, BloodManager bloodManager, BloodBottle bloodBottle,
                             DeathRevive deathRevive, BloodMoonCore bloodMoonCore,
-                            RecipeViewer recipeViewer, LocalStormManager localStormManager) {
+                            RecipeViewer recipeViewer, LocalStormManager localStormManager,
+                            VoltageCrossbow voltageCrossbow) {
         this.plugin = plugin;
         this.bloodMoonManager = bloodMoonManager;
         this.bloodlustBlade = bloodlustBlade;
@@ -69,6 +65,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
         this.bloodMoonCore = bloodMoonCore;
         this.recipeViewer = recipeViewer;
         this.localStormManager = localStormManager;
+        this.voltageCrossbow = voltageCrossbow;
     }
 
     @Override
@@ -93,6 +90,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
                 return handleRecipe(sender, args);
             case "storm":
                 return handleStorm(sender, args);
+
             default:
                 sender.sendMessage(Component.text("Unknown subcommand: " + subCommand, NamedTextColor.RED));
                 sendHelp(sender);
@@ -219,6 +217,10 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
             case "core":
                 item = bloodMoonCore.createCore();
                 displayName = "Blood Moon Core";
+                break;
+            case "crossbow":
+                item = voltageCrossbow.createCrossbow();
+                displayName = "Voltage Crossbow";
                 break;
             default:
                 sender.sendMessage(Component.text("Item not yet implemented: " + itemName, NamedTextColor.RED));

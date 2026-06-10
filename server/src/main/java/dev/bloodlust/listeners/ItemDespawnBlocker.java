@@ -1,10 +1,7 @@
 package dev.bloodlust.listeners;
 
 import dev.bloodlust.BloodLust;
-import dev.bloodlust.items.BloodboundShield;
-import dev.bloodlust.items.BloodlustBlade;
-import dev.bloodlust.items.CloakOfTheDead;
-import dev.bloodlust.items.ReapersScythe;
+import dev.bloodlust.items.*;
 import org.bukkit.Material;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
@@ -19,13 +16,17 @@ public class ItemDespawnBlocker implements Listener {
     private final BloodboundShield bloodboundShield;
     private final CloakOfTheDead cloakOfTheDead;
     private final ReapersScythe reapersScythe;
+    private final VoltageCrossbow voltageCrossbow;
 
-    public ItemDespawnBlocker(BloodLust plugin, BloodlustBlade bloodlustBlade, BloodboundShield bloodboundShield, CloakOfTheDead cloakOfTheDead, ReapersScythe reapersScythe) {
+    public ItemDespawnBlocker(BloodLust plugin, BloodlustBlade bloodlustBlade,
+                              BloodboundShield bloodboundShield, CloakOfTheDead cloakOfTheDead,
+                              ReapersScythe reapersScythe, VoltageCrossbow voltageCrossbow ) {
         this.plugin = plugin;
         this.bloodlustBlade = bloodlustBlade;
         this.bloodboundShield = bloodboundShield;
         this.cloakOfTheDead = cloakOfTheDead;
         this.reapersScythe = reapersScythe;
+        this.voltageCrossbow = voltageCrossbow;
     }
 
     @EventHandler
@@ -68,6 +69,11 @@ public class ItemDespawnBlocker implements Listener {
         if (bloodboundShield.isBloodboundShield(item)) {
             return true;
         }
+
+        if (voltageCrossbow.isVoltageCrossbow(item)) {
+            return true;
+        }
+
 
         return false;
     }

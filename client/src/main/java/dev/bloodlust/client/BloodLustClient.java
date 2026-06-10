@@ -256,6 +256,10 @@ public class BloodLustClient implements ClientModInitializer {
             return true;
         }
 
+        if (stack.isOf(Items.CROSSBOW) && value >= 1) {
+            return true;
+        }
+
         return false;
     }
 }

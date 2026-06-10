@@ -7,20 +7,7 @@ import dev.bloodlust.client.ModdedClientManager;
 import dev.bloodlust.commands.BloodLustCommand;
 import dev.bloodlust.commands.RecipeViewer;
 import dev.bloodlust.commands.RecipeViewerListener;
-import dev.bloodlust.items.BloodBottle;
-import dev.bloodlust.items.BloodMace;
-import dev.bloodlust.items.BloodboundShield;
-import dev.bloodlust.items.BloodMoonCore;
-import dev.bloodlust.items.BloodMoonCoreListener;
-import dev.bloodlust.items.DeathRevive;
-import dev.bloodlust.items.DeathReviveListener;
-import dev.bloodlust.items.BloodboundShieldListener;
-import dev.bloodlust.items.BloodlustBlade;
-import dev.bloodlust.items.BloodlustBladeListener;
-import dev.bloodlust.items.CloakOfTheDead;
-import dev.bloodlust.items.CloakOfTheDeadListener;
-import dev.bloodlust.items.ReapersScythe;
-import dev.bloodlust.items.ReapersScytheListener;
+import dev.bloodlust.items.*;
 import dev.bloodlust.listeners.*;
 import dev.bloodlust.recipes.BloodRecipeManager;
 import org.bukkit.Bukkit;
@@ -48,6 +35,8 @@ public class BloodLust extends JavaPlugin {
     private BloodRecipeManager bloodRecipeManager;
     private LocalStormManager localStormManager;
     private PhantomListener phantomListener;
+    private VoltageCrossbow voltageCrossbow;
+    private VoltageCrossbowListener voltageCrossbowListener;
 
     @Override
     public void onEnable() {
@@ -98,6 +87,7 @@ public class BloodLust extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(cloakOfTheDeadListener, this);
         Bukkit.getPluginManager().registerEvents(reapersScytheListener, this);
 
+
         // Register netherite armor blocker
         Bukkit.getPluginManager().registerEvents(new NetheriteArmorBlocker(this), this);
 
@@ -118,7 +108,9 @@ public class BloodLust extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new BloodMoonCoreListener(this, bloodMoonCore, bloodMoonManager), this);
 
         // Register item despawn blocker
-        Bukkit.getPluginManager().registerEvents(new ItemDespawnBlocker(this, bloodlustBlade, bloodboundShield, cloakOfTheDead, reapersScythe), this);
+        Bukkit.getPluginManager().registerEvents(new ItemDespawnBlocker(this, bloodlustBlade,
+                bloodboundShield, cloakOfTheDead,
+                reapersScythe, voltageCrossbow), this);
 
         // Initialize recipe viewer
         RecipeViewer recipeViewer = new RecipeViewer(this, bloodRecipeManager);
@@ -128,11 +120,15 @@ public class BloodLust extends JavaPlugin {
        PhantomListener phantomListener = new PhantomListener(this, bloodMoonManager);
        getServer().getPluginManager().registerEvents(phantomListener, this);
 
+        voltageCrossbow = new VoltageCrossbow(this);
+        voltageCrossbowListener = new VoltageCrossbowListener(this, voltageCrossbow);
+        Bukkit.getPluginManager().registerEvents(voltageCrossbowListener, this);
+
 
         // Register unified command
         BloodLustCommand bloodLustCommand = new BloodLustCommand(this, bloodMoonManager,
                 bloodlustBlade, bloodboundShield, cloakOfTheDead, reapersScythe, bloodMace, bloodManager,
-                bloodBottle, deathRevive, bloodMoonCore, recipeViewer, localStormManager);
+                bloodBottle, deathRevive, bloodMoonCore, recipeViewer, localStormManager, voltageCrossbow);
         getCommand("bloodlust").setExecutor(bloodLustCommand);
         getCommand("bloodlust").setTabCompleter(bloodLustCommand);
 
