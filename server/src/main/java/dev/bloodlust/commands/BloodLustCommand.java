@@ -11,9 +11,11 @@ import dev.bloodlust.items.BloodlustBlade;
 import dev.bloodlust.items.CloakOfTheDead;
 import dev.bloodlust.items.DeathRevive;
 import dev.bloodlust.items.ReapersScythe;
+import dev.bloodlust.listeners.LocalStormManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -42,12 +44,18 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
     private final DeathRevive deathRevive;
     private final BloodMoonCore bloodMoonCore;
     private final RecipeViewer recipeViewer;
+    private final LocalStormManager localStormManager;
 
-    private final List<String> subCommands = Arrays.asList("give", "bloodmoon", "blood", "extract", "recipe");
+    private final List<String> subCommands = Arrays.asList("give", "bloodmoon", "blood", "extract", "recipe","storm");
     private final List<String> itemNames = Arrays.asList("blade", "shield", "cloak", "scythe", "mace", "bottle", "revive", "core");
     private final List<String> bloodSubCommands = Arrays.asList("add", "remove");
 
-    public BloodLustCommand(BloodLust plugin, BloodMoonManager bloodMoonManager, BloodlustBlade bloodlustBlade, BloodboundShield bloodboundShield, CloakOfTheDead cloakOfTheDead, ReapersScythe reapersScythe, BloodMace bloodMace, BloodManager bloodManager, BloodBottle bloodBottle, DeathRevive deathRevive, BloodMoonCore bloodMoonCore, RecipeViewer recipeViewer) {
+    public BloodLustCommand(BloodLust plugin, BloodMoonManager bloodMoonManager,
+                            BloodlustBlade bloodlustBlade, BloodboundShield bloodboundShield,
+                            CloakOfTheDead cloakOfTheDead, ReapersScythe reapersScythe,
+                            BloodMace bloodMace, BloodManager bloodManager, BloodBottle bloodBottle,
+                            DeathRevive deathRevive, BloodMoonCore bloodMoonCore,
+                            RecipeViewer recipeViewer, LocalStormManager localStormManager) {
         this.plugin = plugin;
         this.bloodMoonManager = bloodMoonManager;
         this.bloodlustBlade = bloodlustBlade;
@@ -60,6 +68,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
         this.deathRevive = deathRevive;
         this.bloodMoonCore = bloodMoonCore;
         this.recipeViewer = recipeViewer;
+        this.localStormManager = localStormManager;
     }
 
     @Override
@@ -82,6 +91,8 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
                 return handleExtract(sender);
             case "recipe":
                 return handleRecipe(sender, args);
+            case "storm":
+                return handleStorm(sender, args);
             default:
                 sender.sendMessage(Component.text("Unknown subcommand: " + subCommand, NamedTextColor.RED));
                 sendHelp(sender);
@@ -468,8 +479,143 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
             if (sender.hasPermission("bloodlust.admin")) {
                 completions.addAll(Arrays.asList("1", "2", "5", "10"));
             }
-        }
+               } else if (args.length == 2 && args[0].equalsIgnoreCase("storm")) {
+       if (sender.hasPermission("bloodlust.admin")) {
+           List<String> stormSubs = Arrays.asList("start", "stop", "status");
+           stormSubs.stream()
+                   .filter(s -> s.startsWith(args[1].toLowerCase()))
+                   .forEach(completions::add);
+       }
+   } else if (args.length >= 3 && args.length <= 6 && args[0].equalsIgnoreCase("storm")
+           && args[1].equalsIgnoreCase("start")) {
+       if (sender.hasPermission("bloodlust.admin") && sender instanceof Player p) {
+           // Suggest ~ relative shorthand for each coordinate
+           int coordIndex = args.length - 2; // 1=x1, 2=z1, 3=x2, 4=z2
+           String[] labels = {"<x1>", "<z1>", "<x2>", "<z2>"};
+           if (coordIndex < labels.length && args[args.length - 1].isEmpty()) {
+               completions.add("~");
+           }
+       }
+   } else if (args.length == 7 && args[0].equalsIgnoreCase("storm")
+           && args[1].equalsIgnoreCase("start")) {
+       if (sender.hasPermission("bloodlust.admin")) {
+           completions.addAll(Arrays.asList("30", "60", "120", "300", "600"));
+       }
+   }
+
 
         return completions;
     }
+
+
+
+    private boolean handleStorm(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("bloodlust.admin")) {
+            sender.sendMessage(Component.text("You don't have permission to use this command!", NamedTextColor.RED));
+            return true;
+        }
+
+        if (args.length < 2) {
+            sendStormHelp(sender);
+            return true;
+        }
+
+        switch (args[1].toLowerCase()) {
+            case "start":
+                return handleStormStart(sender, args);
+
+            case "stop":
+                if (!localStormManager.isActive()) {
+                    sender.sendMessage(Component.text("There is no active storm to stop.", NamedTextColor.YELLOW));
+                } else {
+                    localStormManager.stopStorm();
+                    sender.sendMessage(Component.text("⛈ Storm stopped.", NamedTextColor.AQUA));
+                }
+                return true;
+
+            case "status":
+                sender.sendMessage(Component.text("Storm status: ", NamedTextColor.GRAY)
+                        .append(Component.text(localStormManager.getStatusString(), NamedTextColor.AQUA)));
+                return true;
+
+            default:
+                sendStormHelp(sender);
+                return true;
+        }
+    }
+
+
+    private boolean handleStormStart(CommandSender sender, String[] args) {
+        // Usage: /bl storm start <x1> <z1> <x2> <z2> <seconds>
+        if (args.length < 7) {
+            sender.sendMessage(Component.text("Usage: /bl storm start <x1> <z1> <x2> <z2> <seconds>", NamedTextColor.RED));
+            return true;
+        }
+
+        double relX = (sender instanceof Player p) ? p.getLocation().getX() : 0;
+        double relZ = (sender instanceof Player p) ? p.getLocation().getZ() : 0;
+
+        double x1, z1, x2, z2;
+        int duration;
+
+        try {
+            x1 = parseCoord(args[2], relX);
+            z1 = parseCoord(args[3], relZ);
+            x2 = parseCoord(args[4], relX);
+            z2 = parseCoord(args[5], relZ);
+            duration = Integer.parseInt(args[6]);
+        } catch (NumberFormatException e) {
+            sender.sendMessage(Component.text("Invalid coordinates or duration use numbers or ~ notation.", NamedTextColor.RED));
+            return true;
+        }
+
+        if (duration < 1) {
+            sender.sendMessage(Component.text("Duration must be at least 1 second.", NamedTextColor.RED));
+            return true;
+        }
+
+        double areaWidth  = Math.abs(x2 - x1);
+        double areaLength = Math.abs(z2 - z1);
+        if (areaWidth > 2000 || areaLength > 2000) {
+            sender.sendMessage(Component.text("Storm area cannot exceed 2000 blocks on either axis.", NamedTextColor.RED));
+            return true;
+        }
+
+        World world = (sender instanceof Player p)
+                ? p.getWorld()
+                : Bukkit.getWorlds().get(0);
+
+        localStormManager.startStorm(world, x1, z1, x2, z2, duration);
+
+        sender.sendMessage(Component.text("⛈ Storm started!", NamedTextColor.AQUA));
+        sender.sendMessage(Component.text(
+                String.format(" From (%.0f, %.0f) to (%.0f, %.0f) for %ds in '%s'",
+                        x1, z1, x2, z2, duration, world.getName()),
+                NamedTextColor.GRAY));
+
+        return true;
+    }
+
+    private void sendStormHelp(CommandSender sender) {
+        sender.sendMessage(Component.text("Storm Commands", NamedTextColor.DARK_AQUA));
+        sender.sendMessage(Component.text("/bl storm start <x1> <z1> <x2> <z2> <seconds>", NamedTextColor.AQUA)
+                .append(Component.text(" Start lightning in a region", NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text("/bl storm stop", NamedTextColor.AQUA)
+                .append(Component.text(" Stop the current storm", NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text("/bl storm status", NamedTextColor.AQUA)
+                .append(Component.text(" Check if a storm is active", NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text("Tip: use ~ for coords relative to your position.", NamedTextColor.DARK_GRAY));
+    }
+
+    private double parseCoord(String input, double relativeBase) {
+        if (input.startsWith("~")) {
+            String offset = input.substring(1);
+            return relativeBase + (offset.isEmpty() ? 0 : Double.parseDouble(offset));
+        }
+        return Double.parseDouble(input);
+    }
+
+
+
+
 }

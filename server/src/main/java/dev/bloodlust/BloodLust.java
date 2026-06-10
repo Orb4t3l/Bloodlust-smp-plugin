@@ -21,10 +21,7 @@ import dev.bloodlust.items.CloakOfTheDead;
 import dev.bloodlust.items.CloakOfTheDeadListener;
 import dev.bloodlust.items.ReapersScythe;
 import dev.bloodlust.items.ReapersScytheListener;
-import dev.bloodlust.listeners.DragonEggListener;
-import dev.bloodlust.listeners.ItemDespawnBlocker;
-import dev.bloodlust.listeners.MaceEnchantBlocker;
-import dev.bloodlust.listeners.NetheriteArmorBlocker;
+import dev.bloodlust.listeners.*;
 import dev.bloodlust.recipes.BloodRecipeManager;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -49,6 +46,8 @@ public class BloodLust extends JavaPlugin {
     private DeathRevive deathRevive;
     private BloodMoonCore bloodMoonCore;
     private BloodRecipeManager bloodRecipeManager;
+    private LocalStormManager localStormManager;
+    private PhantomListener phantomListener;
 
     @Override
     public void onEnable() {
@@ -125,8 +124,15 @@ public class BloodLust extends JavaPlugin {
         RecipeViewer recipeViewer = new RecipeViewer(this, bloodRecipeManager);
         Bukkit.getPluginManager().registerEvents(new RecipeViewerListener(this), this);
 
+       LocalStormManager localStormManager = new LocalStormManager(this);
+       PhantomListener phantomListener = new PhantomListener(this, bloodMoonManager);
+       getServer().getPluginManager().registerEvents(phantomListener, this);
+
+
         // Register unified command
-        BloodLustCommand bloodLustCommand = new BloodLustCommand(this, bloodMoonManager, bloodlustBlade, bloodboundShield, cloakOfTheDead, reapersScythe, bloodMace, bloodManager, bloodBottle, deathRevive, bloodMoonCore, recipeViewer);
+        BloodLustCommand bloodLustCommand = new BloodLustCommand(this, bloodMoonManager,
+                bloodlustBlade, bloodboundShield, cloakOfTheDead, reapersScythe, bloodMace, bloodManager,
+                bloodBottle, deathRevive, bloodMoonCore, recipeViewer, localStormManager);
         getCommand("bloodlust").setExecutor(bloodLustCommand);
         getCommand("bloodlust").setTabCompleter(bloodLustCommand);
 
@@ -150,6 +156,14 @@ public class BloodLust extends JavaPlugin {
         if (bloodManager != null) {
             bloodManager.shutdown();
         }
+        if (localStormManager != null) {
+            localStormManager.shutdown();
+        }
+        if (phantomListener != null) {
+            phantomListener.shutdown();
+        }
+
+
         getLogger().info("BloodLust has been disabled!");
     }
 

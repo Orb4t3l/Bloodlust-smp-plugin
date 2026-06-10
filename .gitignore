@@ -3,6 +3,7 @@
 server/.gradle/
 server/.claude/
 server/.idea/
+server/run
 client/.gradle/
 client/.claude/
 client/.idea/
