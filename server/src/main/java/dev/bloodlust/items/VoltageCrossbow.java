@@ -20,12 +20,12 @@ public class VoltageCrossbow {
 
     private final BloodLust plugin;
     private final NamespacedKey crossbowKey;
-    private final NamespacedKey chargedArrowKey;
+    private final NamespacedKey voltageArrowKey;
 
     public VoltageCrossbow(BloodLust plugin) {
         this.plugin = plugin;
         this.crossbowKey = new NamespacedKey(plugin, "voltage_crossbow");
-        this.chargedArrowKey = new NamespacedKey(plugin, "voltage_charged_arrow");
+        this.voltageArrowKey = new NamespacedKey(plugin, "voltage_arrow");
     }
 
     public ItemStack createCrossbow() {
@@ -41,17 +41,15 @@ public class VoltageCrossbow {
         lore.add(Component.text("Multishot", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.text("Piercing IV", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.text("Unbreaking III", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-        lore.add(Component.text("Mending", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.empty());
         lore.add(Component.text("Crackling with unstable energy.", NamedTextColor.DARK_AQUA).decoration(TextDecoration.ITALIC, true));
         lore.add(Component.empty());
-        lore.add(Component.text("Every 4th shot discharges voltage lightning", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-        lore.add(Component.text("at every arrow's impact point.", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.text("Hit 3 entities in a row, then any 4th hit", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.text("discharges voltage lightning at impact.", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         meta.lore(lore);
 
         meta.setUnbreakable(true);
         meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE, ItemFlag.HIDE_ENCHANTS);
-        meta.setEnchantmentGlintOverride(false);
         meta.setCustomModelData(1);
 
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
@@ -63,7 +61,6 @@ public class VoltageCrossbow {
         item.addUnsafeEnchantment(Enchantment.MULTISHOT, 1);
         item.addUnsafeEnchantment(Enchantment.PIERCING, 4);
         item.addUnsafeEnchantment(Enchantment.UNBREAKING, 3);
-        item.addUnsafeEnchantment(Enchantment.MENDING, 1);
 
         return item;
     }
@@ -74,7 +71,7 @@ public class VoltageCrossbow {
         return item.getItemMeta().getPersistentDataContainer().has(crossbowKey, PersistentDataType.BOOLEAN);
     }
 
-    public NamespacedKey getChargedArrowKey() {
-        return chargedArrowKey;
+    public NamespacedKey getVoltageArrowKey() {
+        return voltageArrowKey;
     }
 }
