@@ -4,14 +4,14 @@ import dev.bloodlust.BloodLust;
 import dev.bloodlust.items.VoltageCrossbow;
 import org.bukkit.Location;
 import org.bukkit.World;
-import org.bukkit.entity.Arrow;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
-import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
@@ -26,6 +26,9 @@ public class VoltageCrossbowListener implements Listener {
     private final Random random;
 
     private final Map<UUID, Integer> entityHitStreak = new HashMap<>();
+    private final Map<UUID, Long> lastHitTime = new HashMap<>();
+
+    private static final long HIT_WINDOW_MS = 150L;
 
     public VoltageCrossbowListener(BloodLust plugin, VoltageCrossbow crossbow) {
         this.plugin = plugin;
@@ -34,10 +37,10 @@ public class VoltageCrossbowListener implements Listener {
     }
 
     @EventHandler
-    public void onProjectileLaunch(ProjectileLaunchEvent event) {
-        if (!(event.getEntity() instanceof Arrow arrow)) return;
-        if (!(arrow.getShooter() instanceof Player player)) return;
-        if (!isHoldingCrossbow(player)) return;
+    public void onEntityShootBow(EntityShootBowEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (!crossbow.isVoltageCrossbow(event.getBow())) return;
+        if (!(event.getProjectile() instanceof AbstractArrow arrow)) return;
 
         arrow.getPersistentDataContainer().set(
                 crossbow.getVoltageArrowKey(),
@@ -48,11 +51,18 @@ public class VoltageCrossbowListener implements Listener {
 
     @EventHandler
     public void onProjectileHit(ProjectileHitEvent event) {
-        if (!(event.getEntity() instanceof Arrow arrow)) return;
+        if (!(event.getEntity() instanceof AbstractArrow arrow)) return;
         if (!arrow.getPersistentDataContainer().has(crossbow.getVoltageArrowKey(), PersistentDataType.BOOLEAN)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
 
         UUID id = shooter.getUniqueId();
+        long now = System.currentTimeMillis();
+        Long lastHit = lastHitTime.get(id);
+
+        // Only count one arrow per volley toward the streak
+        if (lastHit != null && (now - lastHit) < HIT_WINDOW_MS) return;
+        lastHitTime.put(id, now);
+
         int streak = entityHitStreak.getOrDefault(id, 0);
 
         if (streak >= 3) {
@@ -94,10 +104,5 @@ public class VoltageCrossbowListener implements Listener {
                 0,
                 (random.nextDouble() - 0.5) * spread * 2
         );
-    }
-
-    private boolean isHoldingCrossbow(Player player) {
-        return crossbow.isVoltageCrossbow(player.getInventory().getItemInMainHand()) ||
-                crossbow.isVoltageCrossbow(player.getInventory().getItemInOffHand());
     }
 }
