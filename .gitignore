@@ -1,0 +1,9 @@
+*.bin
+*.lock
+server/.gradle/
+server/.claude/
+server/.idea/
+client/.gradle/
+client/.claude/
+client/.idea/
+client/build

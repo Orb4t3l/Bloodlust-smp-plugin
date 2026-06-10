@@ -1,0 +1,66 @@
+•items
+1.Bloodlust blade
+2.Bloodbound Shield
+3.Reapers sythe
+4.Cloak of the dead
+5.Dragon egg
+6.Mace
+7.Blood bottles
+8.Blood moon core
+9.Death revives
+•Events
+1.Natural Blood moon
+2.Unnatural blood moon
+
+
+•Descriptions
+1.Bloodlust Blade:
+• blood effect: basically fast withering
+that can't kill the player
+•Sharpness gain increases In sharpness after every kill, but after death with item in inventory the sharpness level resets to none
+• it is the same as a maxed out netherite sword but I can't break and the sharpness is different because of previous bullet point
+
+2.Bloodbound shield
+•Unbreakable shield
+• prevents fire and blood effect damage so fire resistance and blood effect resistance
+
+3.Cloak of the dead
+• unbreakable maxed netherite chestplate(only netherite armor on the server) netherite eye trim as well
+• when clicking a keybind let's say for example J it give players within a 30 block radius slowness IV and blindness for 15s
+
+4.Reapers scythe
+• Unbreakable maxed out netherite axe
+• Gives Darkness to all players within 30 block radius
+• puts skulk on the ground in a 15 block radius when activated
+Would be same key bind as cloak of dead so they can be used at once
+
+5.Dragon egg
+•gives player 20 hearts while its held in their inventory
+• strength 2 and speed 2 permanently during blood moons
+
+6.Mace
+• 1 maxed out mace in the server needs to be 1
+
+7.Blood bottles
+• drops from players upon death
+• if a player looses all 10 of their blood they get death banned and can go up to a max of 20 blood
+• after getting 15+ every bottle you add to yourself you get +1 hearts during blood moons
+• re-textured ominous bottle but red and can be drinked to add to your blood count and uses a command to take out blood and turn it back into item
+
+8.Blood moon core
+• crafted with 4 blood 4 diamond blocks and a heart of the sea in the center
+• when item is used it makes it a blood moon for the duration of the night in game if not night it will skip to night and a blood moon will happen
+• re-textured heart of the sea but red
+
+Death revives
+  •crafted with 8 blood bottles and 1 beacon 
+  •once used it will show all banned players and you click on there head in UI 
+  •when they're revived they will respawn with 3 blood
+
+10.Natural blood moon
+• has a 25% chance of happening every full moon in game so every 28 days
+• when happening mobs spawn Op with skeletons with maxed bows, zombies with maxed diamond armor, charged creepers and spiders always spawn with potion effects but ONLY during blood moons
+• every player will have extra strength 1 but not as a potion effect just extra damage so if you apply strength 2 pots it will give same
+damage output as strength 3
+• this will also happen during unnatural blood moons as well except those are caused by blood moon core instead of the 25% chance
+• will have the sky with a red tint over it so a literal blood colored sky

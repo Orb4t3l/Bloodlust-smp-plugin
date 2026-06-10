@@ -1,0 +1,475 @@
+package dev.bloodlust.commands;
+
+import dev.bloodlust.BloodLust;
+import dev.bloodlust.blood.BloodManager;
+import dev.bloodlust.bloodmoon.BloodMoonManager;
+import dev.bloodlust.items.BloodBottle;
+import dev.bloodlust.items.BloodMace;
+import dev.bloodlust.items.BloodMoonCore;
+import dev.bloodlust.items.BloodboundShield;
+import dev.bloodlust.items.BloodlustBlade;
+import dev.bloodlust.items.CloakOfTheDead;
+import dev.bloodlust.items.DeathRevive;
+import dev.bloodlust.items.ReapersScythe;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class BloodLustCommand implements CommandExecutor, TabCompleter {
+
+    private final BloodLust plugin;
+    private final BloodMoonManager bloodMoonManager;
+    private final BloodlustBlade bloodlustBlade;
+    private final BloodboundShield bloodboundShield;
+    private final CloakOfTheDead cloakOfTheDead;
+    private final ReapersScythe reapersScythe;
+    private final BloodMace bloodMace;
+    private final BloodManager bloodManager;
+    private final BloodBottle bloodBottle;
+    private final DeathRevive deathRevive;
+    private final BloodMoonCore bloodMoonCore;
+    private final RecipeViewer recipeViewer;
+
+    private final List<String> subCommands = Arrays.asList("give", "bloodmoon", "blood", "extract", "recipe");
+    private final List<String> itemNames = Arrays.asList("blade", "shield", "cloak", "scythe", "mace", "bottle", "revive", "core");
+    private final List<String> bloodSubCommands = Arrays.asList("add", "remove");
+
+    public BloodLustCommand(BloodLust plugin, BloodMoonManager bloodMoonManager, BloodlustBlade bloodlustBlade, BloodboundShield bloodboundShield, CloakOfTheDead cloakOfTheDead, ReapersScythe reapersScythe, BloodMace bloodMace, BloodManager bloodManager, BloodBottle bloodBottle, DeathRevive deathRevive, BloodMoonCore bloodMoonCore, RecipeViewer recipeViewer) {
+        this.plugin = plugin;
+        this.bloodMoonManager = bloodMoonManager;
+        this.bloodlustBlade = bloodlustBlade;
+        this.bloodboundShield = bloodboundShield;
+        this.cloakOfTheDead = cloakOfTheDead;
+        this.reapersScythe = reapersScythe;
+        this.bloodMace = bloodMace;
+        this.bloodManager = bloodManager;
+        this.bloodBottle = bloodBottle;
+        this.deathRevive = deathRevive;
+        this.bloodMoonCore = bloodMoonCore;
+        this.recipeViewer = recipeViewer;
+    }
+
+    @Override
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+        if (args.length == 0) {
+            sendHelp(sender);
+            return true;
+        }
+
+        String subCommand = args[0].toLowerCase();
+
+        switch (subCommand) {
+            case "give":
+                return handleGive(sender, args);
+            case "bloodmoon":
+                return handleBloodMoon(sender);
+            case "blood":
+                return handleBlood(sender, args);
+            case "extract":
+                return handleExtract(sender);
+            case "recipe":
+                return handleRecipe(sender, args);
+            default:
+                sender.sendMessage(Component.text("Unknown subcommand: " + subCommand, NamedTextColor.RED));
+                sendHelp(sender);
+                return true;
+        }
+    }
+
+    private void sendHelp(CommandSender sender) {
+        sender.sendMessage(Component.text("═══ BloodLust Commands ═══", NamedTextColor.DARK_RED));
+
+        // Admin commands
+        if (sender.hasPermission("bloodlust.give")) {
+            sender.sendMessage(Component.text("/bl give [item] (player) (amount)", NamedTextColor.RED)
+                    .append(Component.text(" - Give a BloodLust item", NamedTextColor.GRAY)));
+        }
+        if (sender.hasPermission("bloodlust.bloodmoon")) {
+            sender.sendMessage(Component.text("/bl bloodmoon", NamedTextColor.RED)
+                    .append(Component.text(" - Force start a blood moon", NamedTextColor.GRAY)));
+        }
+        if (sender.hasPermission("bloodlust.admin")) {
+            sender.sendMessage(Component.text("/bl blood add/remove [player] [amount]", NamedTextColor.RED)
+                    .append(Component.text(" - Modify player blood", NamedTextColor.GRAY)));
+        }
+
+        // Player commands
+        sender.sendMessage(Component.text("/bl blood", NamedTextColor.RED)
+                .append(Component.text(" - Check your blood count", NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text("/bl extract", NamedTextColor.RED)
+                .append(Component.text(" - Extract blood into a bottle", NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text("/bl recipe [item]", NamedTextColor.RED)
+                .append(Component.text(" - View crafting recipe for an item", NamedTextColor.GRAY)));
+
+        // Show items only if they have give permission
+        if (sender.hasPermission("bloodlust.give")) {
+            sender.sendMessage(Component.text("Items: ", NamedTextColor.GRAY)
+                    .append(Component.text("blade, shield, cloak, scythe, mace, bottle, revive, core", NamedTextColor.DARK_RED)));
+        }
+    }
+
+    private boolean handleGive(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("bloodlust.give")) {
+            sender.sendMessage(Component.text("You don't have permission to use this command!", NamedTextColor.RED));
+            return true;
+        }
+
+        // /bl give [item] (player) (amount)
+        if (args.length < 2) {
+            sender.sendMessage(Component.text("Usage: /bl give [item] (player) (amount)", NamedTextColor.RED));
+            sender.sendMessage(Component.text("Items: blade, shield, cloak, scythe, mace, bottle, revive, core", NamedTextColor.GRAY));
+            return true;
+        }
+
+        String itemName = args[1].toLowerCase();
+
+        if (!itemNames.contains(itemName)) {
+            sender.sendMessage(Component.text("Unknown item: " + itemName, NamedTextColor.RED));
+            sender.sendMessage(Component.text("Items: blade, shield, cloak, scythe, mace, bottle, revive, core", NamedTextColor.GRAY));
+            return true;
+        }
+
+        // Determine target player
+        Player target;
+        if (args.length >= 3) {
+            target = Bukkit.getPlayer(args[2]);
+            if (target == null) {
+                sender.sendMessage(Component.text("Player not found: " + args[2], NamedTextColor.RED));
+                return true;
+            }
+        } else if (sender instanceof Player) {
+            target = (Player) sender;
+        } else {
+            sender.sendMessage(Component.text("Please specify a player!", NamedTextColor.RED));
+            return true;
+        }
+
+        // Determine amount
+        int amount = 1;
+        if (args.length >= 4) {
+            try {
+                amount = Integer.parseInt(args[3]);
+                if (amount < 1 || amount > 64) {
+                    sender.sendMessage(Component.text("Amount must be between 1 and 64!", NamedTextColor.RED));
+                    return true;
+                }
+            } catch (NumberFormatException e) {
+                sender.sendMessage(Component.text("Invalid amount: " + args[3], NamedTextColor.RED));
+                return true;
+            }
+        }
+
+        // Create and give item(s)
+        ItemStack item;
+        String displayName;
+
+        switch (itemName) {
+            case "blade":
+                item = bloodlustBlade.createBlade();
+                displayName = "Bloodlust Blade";
+                break;
+            case "shield":
+                item = bloodboundShield.createShield();
+                displayName = "Bloodbound Shield";
+                break;
+            case "cloak":
+                item = cloakOfTheDead.createCloak();
+                displayName = "Cloak of the Dead";
+                break;
+            case "scythe":
+                item = reapersScythe.createScythe();
+                displayName = "Reaper's Scythe";
+                break;
+            case "mace":
+                item = bloodMace.createMace();
+                displayName = "Mace";
+                break;
+            case "bottle":
+                item = bloodBottle.createBottle();
+                displayName = "Blood Bottle";
+                break;
+            case "revive":
+                item = deathRevive.createDeathRevive();
+                displayName = "Death Revive";
+                break;
+            case "core":
+                item = bloodMoonCore.createCore();
+                displayName = "Blood Moon Core";
+                break;
+            default:
+                sender.sendMessage(Component.text("Item not yet implemented: " + itemName, NamedTextColor.RED));
+                return true;
+        }
+
+        // Give items
+        for (int i = 0; i < amount; i++) {
+            target.getInventory().addItem(item.clone());
+        }
+
+        String amountStr = amount > 1 ? amount + "x " : "";
+        target.sendMessage(Component.text("You received " + amountStr, NamedTextColor.GREEN)
+                .append(Component.text(displayName, NamedTextColor.DARK_RED))
+                .append(Component.text("!", NamedTextColor.GREEN)));
+
+        if (!sender.equals(target)) {
+            sender.sendMessage(Component.text("Gave " + amountStr, NamedTextColor.GREEN)
+                    .append(Component.text(displayName, NamedTextColor.DARK_RED))
+                    .append(Component.text(" to " + target.getName(), NamedTextColor.GREEN)));
+        }
+
+        return true;
+    }
+
+    private boolean handleBloodMoon(CommandSender sender) {
+        if (!sender.hasPermission("bloodlust.bloodmoon")) {
+            sender.sendMessage(Component.text("You don't have permission to use this command!", NamedTextColor.RED));
+            return true;
+        }
+
+        if (bloodMoonManager.isBloodMoonActive()) {
+            sender.sendMessage(Component.text("A Blood Moon is already active!", NamedTextColor.RED));
+            return true;
+        }
+
+        sender.sendMessage(Component.text("Forcing a Blood Moon...", NamedTextColor.DARK_RED));
+        bloodMoonManager.forceBloodMoon();
+
+        return true;
+    }
+
+    private boolean handleBlood(CommandSender sender, String[] args) {
+        // Check for admin subcommands: /bl blood add/remove [player] [amount]
+        if (args.length >= 4 && (args[1].equalsIgnoreCase("add") || args[1].equalsIgnoreCase("remove"))) {
+            return handleBloodAdmin(sender, args);
+        }
+
+        // Regular blood check
+        if (!(sender instanceof Player)) {
+            sender.sendMessage(Component.text("This command can only be used by players!", NamedTextColor.RED));
+            return true;
+        }
+
+        Player player = (Player) sender;
+        int blood = bloodManager.getBlood(player);
+        int bonusHearts = bloodManager.getBonusHearts(player);
+
+        sender.sendMessage(Component.text("═══ Blood Status ═══", NamedTextColor.DARK_RED));
+        sender.sendMessage(Component.text("Blood: ", NamedTextColor.GRAY)
+                .append(Component.text(blood + "/" + BloodManager.MAX_BLOOD, NamedTextColor.RED)));
+
+        if (bonusHearts > 0) {
+            sender.sendMessage(Component.text("Bonus Hearts (Blood Moon): ", NamedTextColor.GRAY)
+                    .append(Component.text("+" + bonusHearts, NamedTextColor.GOLD)));
+        }
+
+        return true;
+    }
+
+    private boolean handleBloodAdmin(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("bloodlust.admin")) {
+            sender.sendMessage(Component.text("You don't have permission to use this command!", NamedTextColor.RED));
+            return true;
+        }
+
+        // /bl blood add/remove [player] [amount]
+        String action = args[1].toLowerCase();
+        String playerName = args[2];
+        int amount;
+
+        try {
+            amount = Integer.parseInt(args[3]);
+            if (amount < 1) {
+                sender.sendMessage(Component.text("Amount must be at least 1!", NamedTextColor.RED));
+                return true;
+            }
+        } catch (NumberFormatException e) {
+            sender.sendMessage(Component.text("Invalid amount: " + args[3], NamedTextColor.RED));
+            return true;
+        }
+
+        Player target = Bukkit.getPlayer(playerName);
+        if (target == null) {
+            sender.sendMessage(Component.text("Player not found: " + playerName, NamedTextColor.RED));
+            return true;
+        }
+
+        int oldBlood = bloodManager.getBlood(target);
+        int newBlood;
+
+        if (action.equals("add")) {
+            bloodManager.addBlood(target, amount);
+            newBlood = bloodManager.getBlood(target);
+            sender.sendMessage(Component.text("Added " + amount + " blood to " + target.getName() + ". ", NamedTextColor.GREEN)
+                    .append(Component.text("(" + oldBlood + " -> " + newBlood + ")", NamedTextColor.GRAY)));
+            target.sendMessage(Component.text("An admin added " + amount + " blood to you. ", NamedTextColor.GREEN)
+                    .append(Component.text("Blood: " + newBlood + "/" + BloodManager.MAX_BLOOD, NamedTextColor.GRAY)));
+        } else if (action.equals("remove")) {
+            bloodManager.setBlood(target, oldBlood - amount);
+            newBlood = bloodManager.getBlood(target);
+            sender.sendMessage(Component.text("Removed " + amount + " blood from " + target.getName() + ". ", NamedTextColor.RED)
+                    .append(Component.text("(" + oldBlood + " -> " + newBlood + ")", NamedTextColor.GRAY)));
+            target.sendMessage(Component.text("An admin removed " + amount + " blood from you. ", NamedTextColor.RED)
+                    .append(Component.text("Blood: " + newBlood + "/" + BloodManager.MAX_BLOOD, NamedTextColor.GRAY)));
+        }
+
+        return true;
+    }
+
+    private boolean handleExtract(CommandSender sender) {
+        if (!(sender instanceof Player)) {
+            sender.sendMessage(Component.text("This command can only be used by players!", NamedTextColor.RED));
+            return true;
+        }
+
+        Player player = (Player) sender;
+        int currentBlood = bloodManager.getBlood(player);
+
+        // Need at least 2 blood to extract (can't extract if it would kill you)
+        if (currentBlood <= 1) {
+            sender.sendMessage(Component.text("You don't have enough blood to extract!", NamedTextColor.RED));
+            sender.sendMessage(Component.text("You need at least 2 blood to extract.", NamedTextColor.GRAY));
+            return true;
+        }
+
+        // Remove 1 blood
+        bloodManager.removeBlood(player, 1);
+
+        // Give blood bottle
+        player.getInventory().addItem(bloodBottle.createBottle());
+
+        int newBlood = bloodManager.getBlood(player);
+        sender.sendMessage(Component.text("You extracted a Blood Bottle. ", NamedTextColor.DARK_RED)
+                .append(Component.text("Blood: " + newBlood + "/" + BloodManager.MAX_BLOOD, NamedTextColor.GRAY)));
+
+        return true;
+    }
+
+    private boolean handleRecipe(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player)) {
+            sender.sendMessage(Component.text("This command can only be used by players!", NamedTextColor.RED));
+            return true;
+        }
+
+        if (args.length < 2) {
+            sender.sendMessage(Component.text("Usage: /bl recipe [item] [variant]", NamedTextColor.RED));
+            sender.sendMessage(Component.text("Craftable items: " + String.join(", ", recipeViewer.getRecipeNames()), NamedTextColor.GRAY));
+            return true;
+        }
+
+        String itemName = args[1].toLowerCase();
+
+        if (recipeViewer.getRecipeNames().stream().noneMatch(itemName::equalsIgnoreCase)) {
+            sender.sendMessage(Component.text("Unknown or non-craftable item: " + itemName, NamedTextColor.RED));
+            sender.sendMessage(Component.text("Craftable items: " + String.join(", ", recipeViewer.getRecipeNames()), NamedTextColor.GRAY));
+            return true;
+        }
+
+        int variantNumber = 1;
+        int recipeCount = recipeViewer.getRecipeCount(itemName);
+        if (args.length >= 3) {
+            try {
+                variantNumber = Integer.parseInt(args[2]);
+            } catch (NumberFormatException e) {
+                sender.sendMessage(Component.text("Variant must be a number.", NamedTextColor.RED));
+                return true;
+            }
+
+            if (variantNumber < 1 || variantNumber > recipeCount) {
+                sender.sendMessage(Component.text("Invalid variant. Available variants: 1-" + recipeCount, NamedTextColor.RED));
+                return true;
+            }
+        }
+
+        Player player = (Player) sender;
+        recipeViewer.openRecipe(player, itemName, variantNumber);
+
+        return true;
+    }
+
+    @Override
+    public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+        List<String> completions = new ArrayList<>();
+
+        if (args.length == 1) {
+            // Subcommand completion
+            for (String sub : subCommands) {
+                if (sub.startsWith(args[0].toLowerCase())) {
+                    // Check permissions
+                    if (sub.equals("give") && !sender.hasPermission("bloodlust.give")) continue;
+                    if (sub.equals("bloodmoon") && !sender.hasPermission("bloodlust.bloodmoon")) continue;
+                    completions.add(sub);
+                }
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
+            // Item name completion for give
+            for (String itemName : itemNames) {
+                if (itemName.startsWith(args[1].toLowerCase())) {
+                    completions.add(itemName);
+                }
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("recipe")) {
+            // Craftable item completion for recipe
+            for (String itemName : recipeViewer.getRecipeNames()) {
+                if (itemName.startsWith(args[1].toLowerCase())) {
+                    completions.add(itemName);
+                }
+            }
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("recipe")) {
+            int recipeCount = recipeViewer.getRecipeCount(args[1]);
+            for (int i = 1; i <= recipeCount; i++) {
+                String variant = String.valueOf(i);
+                if (variant.startsWith(args[2])) {
+                    completions.add(variant);
+                }
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("blood")) {
+            // Blood subcommand completion (add/remove) for admins
+            if (sender.hasPermission("bloodlust.admin")) {
+                for (String sub : bloodSubCommands) {
+                    if (sub.startsWith(args[1].toLowerCase())) {
+                        completions.add(sub);
+                    }
+                }
+            }
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
+            // Player name completion for give
+            completions = Bukkit.getOnlinePlayers().stream()
+                    .map(Player::getName)
+                    .filter(name -> name.toLowerCase().startsWith(args[2].toLowerCase()))
+                    .collect(Collectors.toList());
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("blood") &&
+                   (args[1].equalsIgnoreCase("add") || args[1].equalsIgnoreCase("remove"))) {
+            // Player name completion for blood add/remove
+            if (sender.hasPermission("bloodlust.admin")) {
+                completions = Bukkit.getOnlinePlayers().stream()
+                        .map(Player::getName)
+                        .filter(name -> name.toLowerCase().startsWith(args[2].toLowerCase()))
+                        .collect(Collectors.toList());
+            }
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("give")) {
+            // Amount completion for give
+            completions.addAll(Arrays.asList("1", "2", "4", "8", "16", "32", "64"));
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("blood") &&
+                   (args[1].equalsIgnoreCase("add") || args[1].equalsIgnoreCase("remove"))) {
+            // Amount completion for blood add/remove
+            if (sender.hasPermission("bloodlust.admin")) {
+                completions.addAll(Arrays.asList("1", "2", "5", "10"));
+            }
+        }
+
+        return completions;
+    }
+}

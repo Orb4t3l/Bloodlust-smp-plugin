@@ -1,0 +1,12 @@
+{
+    "required": false,
+    "package": "dev.bloodlust.client.mixin.sodium",
+    "compatibilityLevel": "JAVA_21",
+    "plugin": "dev.bloodlust.client.mixin.sodium.SodiumMixinPlugin",
+    "client": [
+        "SodiumItemRenderContextMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

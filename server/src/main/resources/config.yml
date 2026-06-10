@@ -1,0 +1,40 @@
+recipes:
+  bottle:
+    enabled: true
+    display-name: "Blood Bottle"
+    shape:
+      - "DOD"
+      - "OHO"
+      - "DOD"
+    ingredients:
+      D: DIAMOND_BLOCK
+      O: OMINOUS_TRIAL_KEY
+      H: HEAVY_CORE
+    alternates: {}
+
+  revive:
+    enabled: true
+    display-name: "Death Revive"
+    shape:
+      - "BNB"
+      - "NXN"
+      - "BNB"
+    ingredients:
+      B: BLOOD_BOTTLE
+      N: NETHERITE_INGOT
+      X: BEACON
+    alternates: {}
+
+  core:
+    enabled: true
+    display-name: "Blood Moon Core"
+    shape:
+      - "SDS"
+      - "BHB"
+      - "SDS"
+    ingredients:
+      S: NAUTILUS_SHELL
+      D: DIAMOND_BLOCK
+      B: BLOOD_BOTTLE
+      H: HEART_OF_THE_SEA
+    alternates: {}

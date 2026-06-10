@@ -1,0 +1,21 @@
+name: BloodLust
+version: ${version}
+main: dev.bloodlust.BloodLust
+api-version: '1.21.11'
+description: A Blood Moon SMP plugin
+authors:
+  - anshu
+
+commands:
+  bloodlust:
+    description: Main BloodLust command
+    usage: /bloodlust <give|bloodmoon> [args...]
+    aliases: [bl]
+
+permissions:
+  bloodlust.bloodmoon:
+    description: Allows forcing a blood moon
+    default: op
+  bloodlust.give:
+    description: Allows giving BloodLust items
+    default: op

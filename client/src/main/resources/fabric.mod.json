@@ -1,0 +1,24 @@
+{
+    "schemaVersion": 1,
+    "id": "bloodlust-client",
+    "version": "${version}",
+    "name": "BloodLust Client",
+    "description": "Client-side mod that tints the sky red during Blood Moon events",
+    "authors": ["BloodLust"],
+    "contact": {},
+    "license": "All Rights Reserved",
+    "environment": "client",
+    "entrypoints": {
+        "client": ["dev.bloodlust.client.BloodLustClient"]
+    },
+    "mixins": [
+        "bloodlust-client.mixins.json",
+        "bloodlust-client.sodium.mixins.json"
+    ],
+    "depends": {
+        "fabricloader": ">=0.18.0",
+        "minecraft": "~1.21.11",
+        "java": ">=21",
+        "fabric-api": "*"
+    }
+}

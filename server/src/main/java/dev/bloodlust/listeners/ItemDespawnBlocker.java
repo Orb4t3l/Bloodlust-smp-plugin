@@ -1,0 +1,74 @@
+package dev.bloodlust.listeners;
+
+import dev.bloodlust.BloodLust;
+import dev.bloodlust.items.BloodboundShield;
+import dev.bloodlust.items.BloodlustBlade;
+import dev.bloodlust.items.CloakOfTheDead;
+import dev.bloodlust.items.ReapersScythe;
+import org.bukkit.Material;
+import org.bukkit.entity.Item;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.inventory.ItemStack;
+
+public class ItemDespawnBlocker implements Listener {
+
+    private final BloodLust plugin;
+    private final BloodlustBlade bloodlustBlade;
+    private final BloodboundShield bloodboundShield;
+    private final CloakOfTheDead cloakOfTheDead;
+    private final ReapersScythe reapersScythe;
+
+    public ItemDespawnBlocker(BloodLust plugin, BloodlustBlade bloodlustBlade, BloodboundShield bloodboundShield, CloakOfTheDead cloakOfTheDead, ReapersScythe reapersScythe) {
+        this.plugin = plugin;
+        this.bloodlustBlade = bloodlustBlade;
+        this.bloodboundShield = bloodboundShield;
+        this.cloakOfTheDead = cloakOfTheDead;
+        this.reapersScythe = reapersScythe;
+    }
+
+    @EventHandler
+    public void onItemSpawn(ItemSpawnEvent event) {
+        Item itemEntity = event.getEntity();
+        ItemStack item = itemEntity.getItemStack();
+
+        if (shouldNeverDespawn(item)) {
+            // Make the item never despawn
+            itemEntity.setUnlimitedLifetime(true);
+        }
+    }
+
+    private boolean shouldNeverDespawn(ItemStack item) {
+        if (item == null) {
+            return false;
+        }
+
+        // Dragon Egg (vanilla item)
+        if (item.getType() == Material.DRAGON_EGG) {
+            return true;
+        }
+
+        // Reaper's Scythe
+        if (reapersScythe.isReapersScythe(item)) {
+            return true;
+        }
+
+        // Cloak of the Dead
+        if (cloakOfTheDead.isCloakOfTheDead(item)) {
+            return true;
+        }
+
+        // Bloodlust Blade
+        if (bloodlustBlade.isBloodlustBlade(item)) {
+            return true;
+        }
+
+        // Bloodbound Shield
+        if (bloodboundShield.isBloodboundShield(item)) {
+            return true;
+        }
+
+        return false;
+    }
+}

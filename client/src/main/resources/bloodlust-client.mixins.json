@@ -1,0 +1,16 @@
+{
+    "required": true,
+    "package": "dev.bloodlust.client.mixin",
+    "compatibilityLevel": "JAVA_21",
+    "client": [
+        "SkyColorMixin",
+        "ItemStackMixin",
+        "ItemRendererMixin",
+        "HeldItemRendererMixin",
+        "HeldItemFeatureRendererMixin",
+        "EntityGlowMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}
