@@ -214,7 +214,7 @@ public class BloodMoonManager {
         }
 
         // Broadcast message
-        Bukkit.broadcast(Component.text("☠ A Blood Moon rises! Beware the enhanced monsters! ☠", NamedTextColor.DARK_RED, TextDecoration.BOLD));
+        Bukkit.broadcast(Component.text(" A Blood Moon rises...", NamedTextColor.DARK_RED, TextDecoration.BOLD));
     }
 
     private void endBloodMoon(World world) {
