@@ -37,6 +37,8 @@ public class BloodLust extends JavaPlugin {
     private PhantomListener phantomListener;
     private VoltageCrossbow voltageCrossbow;
     private VoltageCrossbowListener voltageCrossbowListener;
+    private ThunderboltBow thunderboltBow;
+    private ThunderboltBowListener thunderboltBowListener;
 
     @Override
     public void onEnable() {
@@ -110,7 +112,7 @@ public class BloodLust extends JavaPlugin {
         // Register item despawn blocker
         Bukkit.getPluginManager().registerEvents(new ItemDespawnBlocker(this, bloodlustBlade,
                 bloodboundShield, cloakOfTheDead,
-                reapersScythe, voltageCrossbow), this);
+                reapersScythe, voltageCrossbow, thunderboltBow), this);
 
         // Initialize recipe viewer
         RecipeViewer recipeViewer = new RecipeViewer(this, bloodRecipeManager);
@@ -122,13 +124,17 @@ public class BloodLust extends JavaPlugin {
 
         voltageCrossbow = new VoltageCrossbow(this);
         voltageCrossbowListener = new VoltageCrossbowListener(this, voltageCrossbow);
+
+        thunderboltBow = new ThunderboltBow(this);
+        thunderboltBowListener = new ThunderboltBowListener(this, thunderboltBow);
         Bukkit.getPluginManager().registerEvents(voltageCrossbowListener, this);
+        Bukkit.getPluginManager().registerEvents(thunderboltBowListener, this);
 
 
         // Register unified command
         BloodLustCommand bloodLustCommand = new BloodLustCommand(this, bloodMoonManager,
                 bloodlustBlade, bloodboundShield, cloakOfTheDead, reapersScythe, bloodMace, bloodManager,
-                bloodBottle, deathRevive, bloodMoonCore, recipeViewer, localStormManager, voltageCrossbow);
+                bloodBottle, deathRevive, bloodMoonCore, recipeViewer, localStormManager, voltageCrossbow, thunderboltBow);
         getCommand("bloodlust").setExecutor(bloodLustCommand);
         getCommand("bloodlust").setTabCompleter(bloodLustCommand);
 

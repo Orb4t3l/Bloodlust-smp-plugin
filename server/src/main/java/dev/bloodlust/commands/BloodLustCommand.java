@@ -39,10 +39,11 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
     private final RecipeViewer recipeViewer;
     private final LocalStormManager localStormManager;
     private final VoltageCrossbow voltageCrossbow;
+    private final ThunderboltBow thunderboltBow;
 
     private final List<String> subCommands = Arrays.asList("give", "bloodmoon", "blood", "extract", "recipe","storm");
     private final List<String> itemNames = Arrays.asList("blade", "shield",
-            "cloak", "scythe", "mace", "bottle", "revive", "core", "crossbow");
+            "cloak", "scythe", "mace", "bottle", "revive", "core", "crossbow", "bow");
     private final List<String> bloodSubCommands = Arrays.asList("add", "remove");
 
     public BloodLustCommand(BloodLust plugin, BloodMoonManager bloodMoonManager,
@@ -51,7 +52,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
                             BloodMace bloodMace, BloodManager bloodManager, BloodBottle bloodBottle,
                             DeathRevive deathRevive, BloodMoonCore bloodMoonCore,
                             RecipeViewer recipeViewer, LocalStormManager localStormManager,
-                            VoltageCrossbow voltageCrossbow) {
+                            VoltageCrossbow voltageCrossbow, ThunderboltBow thunderboltBow) {
         this.plugin = plugin;
         this.bloodMoonManager = bloodMoonManager;
         this.bloodlustBlade = bloodlustBlade;
@@ -66,6 +67,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
         this.recipeViewer = recipeViewer;
         this.localStormManager = localStormManager;
         this.voltageCrossbow = voltageCrossbow;
+        this.thunderboltBow = thunderboltBow;
     }
 
     @Override
@@ -221,6 +223,10 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
             case "crossbow":
                 item = voltageCrossbow.createCrossbow();
                 displayName = "Voltage Crossbow";
+                break;
+            case "bow":
+                item = thunderboltBow.createBow();
+                displayName = "Thunderbolt Bow";
                 break;
             default:
                 sender.sendMessage(Component.text("Item not yet implemented: " + itemName, NamedTextColor.RED));

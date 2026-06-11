@@ -83,7 +83,7 @@ public class BloodMoonMobHandler implements Listener {
 
         // Create maxed out bow
         ItemStack bow = new ItemStack(Material.BOW);
-        bow.addEnchantment(Enchantment.POWER, 5);
+        bow.addEnchantment(Enchantment.POWER, 6);
         bow.addEnchantment(Enchantment.PUNCH, 2);
         bow.addEnchantment(Enchantment.FLAME, 1);
         bow.addEnchantment(Enchantment.INFINITY, 1);

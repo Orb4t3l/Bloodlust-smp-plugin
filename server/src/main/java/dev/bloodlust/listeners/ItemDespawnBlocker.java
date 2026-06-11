@@ -17,16 +17,18 @@ public class ItemDespawnBlocker implements Listener {
     private final CloakOfTheDead cloakOfTheDead;
     private final ReapersScythe reapersScythe;
     private final VoltageCrossbow voltageCrossbow;
+    private final ThunderboltBow thunderboltBow;
 
     public ItemDespawnBlocker(BloodLust plugin, BloodlustBlade bloodlustBlade,
                               BloodboundShield bloodboundShield, CloakOfTheDead cloakOfTheDead,
-                              ReapersScythe reapersScythe, VoltageCrossbow voltageCrossbow ) {
+                              ReapersScythe reapersScythe, VoltageCrossbow voltageCrossbow, ThunderboltBow thunderboltBow) {
         this.plugin = plugin;
         this.bloodlustBlade = bloodlustBlade;
         this.bloodboundShield = bloodboundShield;
         this.cloakOfTheDead = cloakOfTheDead;
         this.reapersScythe = reapersScythe;
         this.voltageCrossbow = voltageCrossbow;
+        this.thunderboltBow = thunderboltBow;
     }
 
     @EventHandler
@@ -71,6 +73,10 @@ public class ItemDespawnBlocker implements Listener {
         }
 
         if (voltageCrossbow.isVoltageCrossbow(item)) {
+            return true;
+        }
+
+        if (thunderboltBow.isThunderboltBow(item)) {
             return true;
         }
 
