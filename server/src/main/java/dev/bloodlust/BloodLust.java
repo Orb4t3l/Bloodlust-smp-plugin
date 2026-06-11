@@ -49,100 +49,76 @@ public class BloodLust extends JavaPlugin {
         getConfig().options().copyDefaults(true);
         saveConfig();
 
-        // Initialize Blood Moon Manager
         bloodMoonManager = new BloodMoonManager(this);
 
-        // Initialize Modded Client Manager
         moddedClientManager = new ModdedClientManager(this);
         Bukkit.getPluginManager().registerEvents(moddedClientManager, this);
 
-        // Initialize Blood System
         bloodBottle = new BloodBottle(this);
         bloodManager = new BloodManager(this);
         deathRevive = new DeathRevive(this);
         bloodMoonCore = new BloodMoonCore(this);
         bloodRecipeManager = new BloodRecipeManager(this, bloodBottle, deathRevive, bloodMoonCore);
-
-        // Register recipes
         bloodRecipeManager.registerRecipes();
 
-        // Initialize Items
         bloodlustBlade = new BloodlustBlade(this);
         bloodboundShield = new BloodboundShield(this);
         cloakOfTheDead = new CloakOfTheDead(this);
         reapersScythe = new ReapersScythe(this);
         bloodMace = new BloodMace(this);
+        voltageCrossbow = new VoltageCrossbow(this);
+        thunderboltBow = new ThunderboltBow(this);
+        scepterOfHades = new ScepterOfHades(this);
 
-        // Initialize Listeners
         bloodlustBladeListener = new BloodlustBladeListener(this, bloodlustBlade, moddedClientManager);
         bloodlustBladeListener.setBloodboundShield(bloodboundShield);
         bloodboundShieldListener = new BloodboundShieldListener(this, bloodboundShield);
         cloakOfTheDeadListener = new CloakOfTheDeadListener(this, cloakOfTheDead, moddedClientManager);
         reapersScytheListener = new ReapersScytheListener(this, reapersScythe);
+        voltageCrossbowListener = new VoltageCrossbowListener(this, voltageCrossbow);
+        thunderboltBowListener = new ThunderboltBowListener(this, thunderboltBow);
+        scepterOfHadesListener = new ScepterOfHadesListener(this, scepterOfHades);
 
-        // Set up ability callbacks for modded clients
+        // All listeners exist now — safe to set callbacks
         moddedClientManager.setBladeAbilityCallback(bloodlustBladeListener::triggerAbilityFromClient);
         moddedClientManager.setCloakAbilityCallback(cloakOfTheDeadListener::triggerAbilityFromClient);
         moddedClientManager.setScytheAbilityCallback(reapersScytheListener::triggerAbilityFromClient);
         moddedClientManager.setScepterAbilityCallback(scepterOfHadesListener::triggerAbilityFromClient);
 
-
-        // Register item listeners
         Bukkit.getPluginManager().registerEvents(bloodlustBladeListener, this);
         Bukkit.getPluginManager().registerEvents(bloodboundShieldListener, this);
         Bukkit.getPluginManager().registerEvents(cloakOfTheDeadListener, this);
         Bukkit.getPluginManager().registerEvents(reapersScytheListener, this);
+        Bukkit.getPluginManager().registerEvents(voltageCrossbowListener, this);
+        Bukkit.getPluginManager().registerEvents(thunderboltBowListener, this);
+        Bukkit.getPluginManager().registerEvents(scepterOfHadesListener, this);
 
-
-
-        // Register netherite armor blocker
         Bukkit.getPluginManager().registerEvents(new NetheriteArmorBlocker(this), this);
-
-        // Register mace enchant blocker
         Bukkit.getPluginManager().registerEvents(new MaceEnchantBlocker(this), this);
 
-        // Register dragon egg listener
         dragonEggListener = new DragonEggListener(this);
         Bukkit.getPluginManager().registerEvents(dragonEggListener, this);
 
-        // Register blood listener
         Bukkit.getPluginManager().registerEvents(new BloodListener(this, bloodManager, bloodBottle), this);
-
-        // Register death revive listener
         Bukkit.getPluginManager().registerEvents(new DeathReviveListener(this, deathRevive, bloodManager), this);
-
-        // Register blood moon core listener
         Bukkit.getPluginManager().registerEvents(new BloodMoonCoreListener(this, bloodMoonCore, bloodMoonManager), this);
 
-        // Register item despawn blocker
+        // All items initialized above — no nulls here
         Bukkit.getPluginManager().registerEvents(new ItemDespawnBlocker(this, bloodlustBlade,
-                bloodboundShield, cloakOfTheDead,
-                reapersScythe, voltageCrossbow, thunderboltBow), this);
+                bloodboundShield, cloakOfTheDead, reapersScythe, voltageCrossbow, thunderboltBow, scepterOfHades), this);
 
-        // Initialize recipe viewer
         RecipeViewer recipeViewer = new RecipeViewer(this, bloodRecipeManager);
         Bukkit.getPluginManager().registerEvents(new RecipeViewerListener(this), this);
 
-       LocalStormManager localStormManager = new LocalStormManager(this);
-       PhantomListener phantomListener = new PhantomListener(this, bloodMoonManager);
-       getServer().getPluginManager().registerEvents(phantomListener, this);
+        // Use class fields, not local variables
+        localStormManager = new LocalStormManager(this);
+        phantomListener = new PhantomListener(this, bloodMoonManager);
+        Bukkit.getPluginManager().registerEvents(phantomListener, this);
 
-        voltageCrossbow = new VoltageCrossbow(this);
-        voltageCrossbowListener = new VoltageCrossbowListener(this, voltageCrossbow);
-
-        thunderboltBow = new ThunderboltBow(this);
-        thunderboltBowListener = new ThunderboltBowListener(this, thunderboltBow);
-        Bukkit.getPluginManager().registerEvents(voltageCrossbowListener, this);
-        Bukkit.getPluginManager().registerEvents(thunderboltBowListener, this);
-
-        scepterOfHades = new ScepterOfHades(this);
-        scepterOfHadesListener = new ScepterOfHadesListener(this, scepterOfHades);
-        Bukkit.getPluginManager().registerEvents(scepterOfHadesListener, this);
-
-        // Register unified command
         BloodLustCommand bloodLustCommand = new BloodLustCommand(this, bloodMoonManager,
                 bloodlustBlade, bloodboundShield, cloakOfTheDead, reapersScythe, bloodMace, bloodManager,
-                bloodBottle, deathRevive, bloodMoonCore, recipeViewer, localStormManager, voltageCrossbow, thunderboltBow, scepterOfHades);
+                bloodBottle, deathRevive, bloodMoonCore, recipeViewer, localStormManager,
+                voltageCrossbow, thunderboltBow, scepterOfHades);
         getCommand("bloodlust").setExecutor(bloodLustCommand);
         getCommand("bloodlust").setTabCompleter(bloodLustCommand);
 
@@ -151,96 +127,32 @@ public class BloodLust extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (bloodMoonManager != null) {
-            bloodMoonManager.shutdown();
-        }
-        if (moddedClientManager != null) {
-            moddedClientManager.shutdown();
-        }
-        if (reapersScytheListener != null) {
-            reapersScytheListener.shutdown();
-        }
-        if (dragonEggListener != null) {
-            dragonEggListener.shutdown();
-        }
-        if (bloodManager != null) {
-            bloodManager.shutdown();
-        }
-        if (localStormManager != null) {
-            localStormManager.shutdown();
-        }
-        if (phantomListener != null) {
-            phantomListener.shutdown();
-        }
-        if (scepterOfHadesListener != null) {
-            scepterOfHadesListener.shutdown();
-        }
-
+        if (bloodMoonManager != null) bloodMoonManager.shutdown();
+        if (moddedClientManager != null) moddedClientManager.shutdown();
+        if (reapersScytheListener != null) reapersScytheListener.shutdown();
+        if (dragonEggListener != null) dragonEggListener.shutdown();
+        if (bloodManager != null) bloodManager.shutdown();
+        if (localStormManager != null) localStormManager.shutdown();
+        if (phantomListener != null) phantomListener.shutdown();
+        if (scepterOfHadesListener != null) scepterOfHadesListener.shutdown();
 
         getLogger().info("BloodLust has been disabled!");
     }
 
-    public static BloodLust getInstance() {
-        return instance;
-    }
-
-    public BloodMoonManager getBloodMoonManager() {
-        return bloodMoonManager;
-    }
-
-    public ModdedClientManager getModdedClientManager() {
-        return moddedClientManager;
-    }
-
-    public BloodlustBlade getBloodlustBlade() {
-        return bloodlustBlade;
-    }
-
-    public BloodlustBladeListener getBloodlustBladeListener() {
-        return bloodlustBladeListener;
-    }
-
-    public BloodboundShield getBloodboundShield() {
-        return bloodboundShield;
-    }
-
-    public BloodboundShieldListener getBloodboundShieldListener() {
-        return bloodboundShieldListener;
-    }
-
-    public CloakOfTheDead getCloakOfTheDead() {
-        return cloakOfTheDead;
-    }
-
-    public CloakOfTheDeadListener getCloakOfTheDeadListener() {
-        return cloakOfTheDeadListener;
-    }
-
-    public ReapersScythe getReapersScythe() {
-        return reapersScythe;
-    }
-
-    public ReapersScytheListener getReapersScytheListener() {
-        return reapersScytheListener;
-    }
-
-    public BloodManager getBloodManager() {
-        return bloodManager;
-    }
-
-    public BloodBottle getBloodBottle() {
-        return bloodBottle;
-    }
-
-    public DeathRevive getDeathRevive() {
-        return deathRevive;
-    }
-
-    public BloodMoonCore getBloodMoonCore() {
-        return bloodMoonCore;
-    }
-
-    public BloodRecipeManager getBloodRecipeManager() {
-        return bloodRecipeManager;
-    }
+    public static BloodLust getInstance() { return instance; }
+    public BloodMoonManager getBloodMoonManager() { return bloodMoonManager; }
+    public ModdedClientManager getModdedClientManager() { return moddedClientManager; }
+    public BloodlustBlade getBloodlustBlade() { return bloodlustBlade; }
+    public BloodlustBladeListener getBloodlustBladeListener() { return bloodlustBladeListener; }
+    public BloodboundShield getBloodboundShield() { return bloodboundShield; }
+    public BloodboundShieldListener getBloodboundShieldListener() { return bloodboundShieldListener; }
+    public CloakOfTheDead getCloakOfTheDead() { return cloakOfTheDead; }
+    public CloakOfTheDeadListener getCloakOfTheDeadListener() { return cloakOfTheDeadListener; }
+    public ReapersScythe getReapersScythe() { return reapersScythe; }
+    public ReapersScytheListener getReapersScytheListener() { return reapersScytheListener; }
+    public BloodManager getBloodManager() { return bloodManager; }
+    public BloodBottle getBloodBottle() { return bloodBottle; }
+    public DeathRevive getDeathRevive() { return deathRevive; }
+    public BloodMoonCore getBloodMoonCore() { return bloodMoonCore; }
+    public BloodRecipeManager getBloodRecipeManager() { return bloodRecipeManager; }
 }
