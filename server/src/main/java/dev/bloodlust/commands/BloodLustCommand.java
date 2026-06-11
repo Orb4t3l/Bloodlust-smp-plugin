@@ -40,11 +40,11 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
     private final LocalStormManager localStormManager;
     private final VoltageCrossbow voltageCrossbow;
     private final ThunderboltBow thunderboltBow;
-    private final scepterOfHades scepterOfHades;
+    private final ScepterOfHades scepterOfHades;
 
     private final List<String> subCommands = Arrays.asList("give", "bloodmoon", "blood", "extract", "recipe","storm");
     private final List<String> itemNames = Arrays.asList("blade", "shield",
-            "cloak", "scythe", "mace", "bottle", "revive", "core", "crossbow", "bow");
+            "cloak", "scythe", "mace", "bottle", "revive", "core", "crossbow", "bow", "scepter");
     private final List<String> bloodSubCommands = Arrays.asList("add", "remove");
 
     public BloodLustCommand(BloodLust plugin, BloodMoonManager bloodMoonManager,
@@ -53,7 +53,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
                             BloodMace bloodMace, BloodManager bloodManager, BloodBottle bloodBottle,
                             DeathRevive deathRevive, BloodMoonCore bloodMoonCore,
                             RecipeViewer recipeViewer, LocalStormManager localStormManager,
-                            VoltageCrossbow voltageCrossbow, ThunderboltBow thunderboltBow) {
+                            VoltageCrossbow voltageCrossbow, ThunderboltBow thunderboltBow, ScepterOfHades scepterOfHades) {
         this.plugin = plugin;
         this.bloodMoonManager = bloodMoonManager;
         this.bloodlustBlade = bloodlustBlade;
@@ -69,6 +69,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
         this.localStormManager = localStormManager;
         this.voltageCrossbow = voltageCrossbow;
         this.thunderboltBow = thunderboltBow;
+        this.scepterOfHades = scepterOfHades;
     }
 
     @Override

@@ -5,7 +5,6 @@ import dev.bloodlust.items.ThunderboltBow;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.AbstractArrow;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -71,61 +70,29 @@ public class ThunderboltBowListener implements Listener {
         if (!arrow.getPersistentDataContainer().has(bow.getThunderArrowKey(), PersistentDataType.BOOLEAN)) return;
         if (!(arrow.getShooter() instanceof Player shooter)) return;
 
+        // Block hits are ignored entirely — only entity hits count or reset
+        if (event.getHitEntity() == null) return;
+        if (!(event.getHitEntity() instanceof LivingEntity target)) return;
+
         UUID id = shooter.getUniqueId();
-
-        if (!(event.getHitEntity() instanceof LivingEntity target)) {
-            entityHitStreak.put(id, 0);
-            return;
-        }
-
         int streak = entityHitStreak.getOrDefault(id, 0);
 
         if (streak >= STREAK_REQUIRED) {
-            applyThunderbolt(target, arrow.getLocation(), shooter);
+            applyThunderbolt(target, shooter);
             entityHitStreak.put(id, 0);
         } else {
             entityHitStreak.put(id, streak + 1);
         }
     }
 
-    private void applyThunderbolt(LivingEntity target, Location origin, Player shooter) {
-        World world = origin.getWorld();
-        if (world == null) return;
+    private void applyThunderbolt(LivingEntity target, Player shooter) {
+        World world = target.getWorld();
+        Location loc = target.getLocation();
 
         PotionEffectType effectType = HARSH_EFFECTS.get(random.nextInt(HARSH_EFFECTS.size()));
         target.addPotionEffect(new PotionEffect(effectType, EFFECT_DURATION_TICKS, EFFECT_AMPLIFIER, false, true, true));
 
-        world.strikeLightning(target.getLocation());
-
-        plugin.getServer().getScheduler().runTaskLater(plugin, () ->
-                world.strikeLightning(target.getLocation()), 3L);
+        world.strikeLightning(loc);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> world.strikeLightning(loc), 3L);
     }
-//        World world = origin.getWorld();
-//        if (world == null) return;
-//
-//        world.strikeLightning(origin);
-//
-//        plugin.getServer().getScheduler().runTaskLater(plugin, () ->
-//                world.strikeLightning(offset(origin, 1.5)), 2L);
-//
-//        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-//            world.strikeLightning(offset(origin, 1.5));
-//            for (Entity entity : world.getNearbyEntities(origin, 10, 10, 10)) {
-//                if (entity instanceof LivingEntity living && !entity.equals(shooter)) {
-//                    living.damage(40.0);
-//                    living.setFireTicks(400);
-//                }
-//            }
-//        }, 4L);
-//    }
-//
-//    private Location offset(Location loc, double spread) {
-//        return loc.clone().add(
-//                (random.nextDouble() - 0.5) * spread * 2,
-//                0,
-//                (random.nextDouble() - 0.5) * spread * 2
-//        );
-//    }
-
-
 }

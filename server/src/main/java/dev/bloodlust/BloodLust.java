@@ -142,7 +142,7 @@ public class BloodLust extends JavaPlugin {
         // Register unified command
         BloodLustCommand bloodLustCommand = new BloodLustCommand(this, bloodMoonManager,
                 bloodlustBlade, bloodboundShield, cloakOfTheDead, reapersScythe, bloodMace, bloodManager,
-                bloodBottle, deathRevive, bloodMoonCore, recipeViewer, localStormManager, voltageCrossbow, thunderboltBow);
+                bloodBottle, deathRevive, bloodMoonCore, recipeViewer, localStormManager, voltageCrossbow, thunderboltBow, scepterOfHades);
         getCommand("bloodlust").setExecutor(bloodLustCommand);
         getCommand("bloodlust").setTabCompleter(bloodLustCommand);
 
@@ -172,7 +172,6 @@ public class BloodLust extends JavaPlugin {
         if (phantomListener != null) {
             phantomListener.shutdown();
         }
-
         if (scepterOfHadesListener != null) {
             scepterOfHadesListener.shutdown();
         }
