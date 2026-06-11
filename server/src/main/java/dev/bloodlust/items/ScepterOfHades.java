@@ -27,7 +27,7 @@ public class ScepterOfHades {
     }
 
     public ItemStack createScepter() {
-        ItemStack item = new ItemStack(Material.NETHERITE_SWORD);
+        ItemStack item = new ItemStack(Material.TRIDENT);
         ItemMeta meta = item.getItemMeta();
 
         meta.displayName(Component.text("Scepter of Hades", NamedTextColor.DARK_RED, TextDecoration.BOLD)
@@ -35,8 +35,8 @@ public class ScepterOfHades {
 
         List<Component> lore = new ArrayList<>();
         lore.add(Component.empty());
-        lore.add(Component.text("Sharpness V", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-        lore.add(Component.text("Fire Aspect II", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.text("Riptide III", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.text("Impaling V", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.text("Unbreaking III", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.text("Mending", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.empty());
@@ -44,24 +44,24 @@ public class ScepterOfHades {
         lore.add(Component.empty());
         lore.add(Component.text("Passive: ", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)
                 .append(Component.text("Fire Resistance while held", NamedTextColor.GOLD)));
-        lore.add(Component.text("Right-click in lava to launch forward.", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.text("Hold right-click in lava to launch.", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.empty());
-        lore.add(Component.text("[" + "Ability" + "] ", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false)
+        lore.add(Component.text("[Ability] ", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false)
                 .append(Component.text("Ring of Hellfire", NamedTextColor.RED)));
         lore.add(Component.text("  Erupts a ring of fire around you.", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         meta.lore(lore);
 
         meta.setUnbreakable(true);
         meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE, ItemFlag.HIDE_ENCHANTS);
-        meta.setCustomModelData(2);
+        meta.setCustomModelData(1);
 
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         pdc.set(scepterKey, PersistentDataType.BOOLEAN, true);
 
         item.setItemMeta(meta);
 
-        item.addUnsafeEnchantment(Enchantment.SHARPNESS, 5);
-        item.addUnsafeEnchantment(Enchantment.FIRE_ASPECT, 2);
+        item.addUnsafeEnchantment(Enchantment.RIPTIDE, 3);
+        item.addUnsafeEnchantment(Enchantment.IMPALING, 5);
         item.addUnsafeEnchantment(Enchantment.UNBREAKING, 3);
         item.addUnsafeEnchantment(Enchantment.MENDING, 1);
 
@@ -69,7 +69,7 @@ public class ScepterOfHades {
     }
 
     public boolean isScepterOfHades(ItemStack item) {
-        if (item == null || item.getType() != Material.NETHERITE_SWORD) return false;
+        if (item == null || item.getType() != Material.TRIDENT) return false;
         if (!item.hasItemMeta()) return false;
         return item.getItemMeta().getPersistentDataContainer().has(scepterKey, PersistentDataType.BOOLEAN);
     }
