@@ -40,6 +40,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
     private final LocalStormManager localStormManager;
     private final VoltageCrossbow voltageCrossbow;
     private final ThunderboltBow thunderboltBow;
+    private final scepterOfHades scepterOfHades;
 
     private final List<String> subCommands = Arrays.asList("give", "bloodmoon", "blood", "extract", "recipe","storm");
     private final List<String> itemNames = Arrays.asList("blade", "shield",
@@ -92,6 +93,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
                 return handleRecipe(sender, args);
             case "storm":
                 return handleStorm(sender, args);
+
 
             default:
                 sender.sendMessage(Component.text("Unknown subcommand: " + subCommand, NamedTextColor.RED));
@@ -227,6 +229,10 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
             case "bow":
                 item = thunderboltBow.createBow();
                 displayName = "Thunderbolt Bow";
+                break;
+            case "scepter":
+                item = scepterOfHades.createScepter();
+                displayName = "Scepter of Hades";
                 break;
             default:
                 sender.sendMessage(Component.text("Item not yet implemented: " + itemName, NamedTextColor.RED));

@@ -39,6 +39,8 @@ public class BloodLust extends JavaPlugin {
     private VoltageCrossbowListener voltageCrossbowListener;
     private ThunderboltBow thunderboltBow;
     private ThunderboltBowListener thunderboltBowListener;
+    private ScepterOfHades scepterOfHades;
+    private ScepterOfHadesListener scepterOfHadesListener;
 
     @Override
     public void onEnable() {
@@ -82,12 +84,15 @@ public class BloodLust extends JavaPlugin {
         moddedClientManager.setBladeAbilityCallback(bloodlustBladeListener::triggerAbilityFromClient);
         moddedClientManager.setCloakAbilityCallback(cloakOfTheDeadListener::triggerAbilityFromClient);
         moddedClientManager.setScytheAbilityCallback(reapersScytheListener::triggerAbilityFromClient);
+        moddedClientManager.setScepterAbilityCallback(scepterOfHadesListener::triggerAbilityFromClient);
+
 
         // Register item listeners
         Bukkit.getPluginManager().registerEvents(bloodlustBladeListener, this);
         Bukkit.getPluginManager().registerEvents(bloodboundShieldListener, this);
         Bukkit.getPluginManager().registerEvents(cloakOfTheDeadListener, this);
         Bukkit.getPluginManager().registerEvents(reapersScytheListener, this);
+
 
 
         // Register netherite armor blocker
@@ -130,6 +135,9 @@ public class BloodLust extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(voltageCrossbowListener, this);
         Bukkit.getPluginManager().registerEvents(thunderboltBowListener, this);
 
+        scepterOfHades = new ScepterOfHades(this);
+        scepterOfHadesListener = new ScepterOfHadesListener(this, scepterOfHades);
+        Bukkit.getPluginManager().registerEvents(scepterOfHadesListener, this);
 
         // Register unified command
         BloodLustCommand bloodLustCommand = new BloodLustCommand(this, bloodMoonManager,
@@ -163,6 +171,10 @@ public class BloodLust extends JavaPlugin {
         }
         if (phantomListener != null) {
             phantomListener.shutdown();
+        }
+
+        if (scepterOfHadesListener != null) {
+            scepterOfHadesListener.shutdown();
         }
 
 

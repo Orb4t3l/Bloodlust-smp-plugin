@@ -26,6 +26,7 @@ public class ModdedClientManager implements Listener {
     private Consumer<Player> bladeAbilityCallback;
     private Consumer<Player> cloakAbilityCallback;
     private Consumer<Player> scytheAbilityCallback;
+    private Consumer<Player> scepterAbilityCallback;
 
     public ModdedClientManager(BloodLust plugin) {
         this.plugin = plugin;
@@ -74,6 +75,12 @@ public class ModdedClientManager implements Listener {
                     scytheAbilityCallback.accept(player);
                 }
                 break;
+            case 3:
+                if (scepterAbilityCallback != null) {
+                    scepterAbilityCallback.accept(player);
+                }
+                break;
+
             default:
                 plugin.getLogger().warning("Unknown ability type: " + abilityType);
         }
@@ -90,6 +97,11 @@ public class ModdedClientManager implements Listener {
     public void setScytheAbilityCallback(Consumer<Player> callback) {
         this.scytheAbilityCallback = callback;
     }
+
+    public void setScepterAbilityCallback(Consumer<Player> callback) {
+        this.scepterAbilityCallback = callback;
+    }
+
 
     public boolean isModdedPlayer(Player player) {
         return moddedPlayers.contains(player.getUniqueId());

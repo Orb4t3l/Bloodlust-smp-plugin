@@ -160,6 +160,7 @@ public class BloodLustClient implements ClientModInitializer {
                 ClientPlayNetworking.send(new AbilityTriggerPayload(AbilityTriggerPayload.BLADE_ABILITY));
                 ClientPlayNetworking.send(new AbilityTriggerPayload(AbilityTriggerPayload.CLOAK_ABILITY));
                 ClientPlayNetworking.send(new AbilityTriggerPayload(AbilityTriggerPayload.SCYTHE_ABILITY));
+                ClientPlayNetworking.send(new AbilityTriggerPayload(AbilityTriggerPayload.SCEPTER_ABILITY));
             }
         }
     }
