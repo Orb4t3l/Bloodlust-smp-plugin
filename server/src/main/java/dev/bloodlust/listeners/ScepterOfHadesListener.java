@@ -17,7 +17,10 @@ import org.bukkit.entity.Trident;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerRiptideEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -36,72 +39,102 @@ public class ScepterOfHadesListener implements Listener {
     private final BloodLust plugin;
     private final ScepterOfHades scepter;
     private final Random random;
+
     private final Map<UUID, Long> ringCooldown = new HashMap<>();
-    private final Map<UUID, Boolean> wasHandRaised = new HashMap<>();
-    private final Set<UUID> lavaLaunched = new HashSet<>();
-    private BukkitTask mainTask;
+    private final Set<UUID> chargingInLava = new HashSet<>();
+
+    private BukkitTask fireResTask;
 
     private static final long RING_COOLDOWN_MS = 30000L;
     private static final int RING_RADIUS = 7;
     private static final double RING_DAMAGE = 20.0;
     private static final int FIRE_TICKS = 400;
     private static final double LAUNCH_POWER = 5.5;
+    private static final long CHARGE_TICKS = 15L;
 
     public ScepterOfHadesListener(BloodLust plugin, ScepterOfHades scepter) {
         this.plugin = plugin;
         this.scepter = scepter;
         this.random = new Random();
-        startMainTask();
+        startFireResTask();
     }
 
-    private void startMainTask() {
-        mainTask = new BukkitRunnable() {
+    private void startFireResTask() {
+        fireResTask = new BukkitRunnable() {
             @Override
             public void run() {
                 for (Player player : Bukkit.getOnlinePlayers()) {
-                    boolean holding = scepter.isScepterOfHades(player.getInventory().getItemInMainHand());
-
-                    if (holding) {
-                        // Fire resistance passive
+                    if (scepter.isScepterOfHades(player.getInventory().getItemInMainHand())) {
                         player.addPotionEffect(new PotionEffect(
                                 PotionEffectType.FIRE_RESISTANCE, 60, 0, false, false, false));
-
-                        // Lava riptide: detect hand raised → released
-                        boolean raised = player.isHandRaised();
-                        boolean was = wasHandRaised.getOrDefault(player.getUniqueId(), false);
-
-                        if (was && !raised && !lavaLaunched.contains(player.getUniqueId())) {
-                            if (isInLava(player)) {
-                                launchInLava(player);
-                            }
-                        }
-
-                        wasHandRaised.put(player.getUniqueId(), raised);
-                        if (!raised) lavaLaunched.remove(player.getUniqueId());
-                    } else {
-                        wasHandRaised.remove(player.getUniqueId());
-                        lavaLaunched.remove(player.getUniqueId());
                     }
                 }
             }
-        }.runTaskTimer(plugin, 0L, 2L);
+        }.runTaskTimer(plugin, 0L, 40L);
     }
 
-    // Boost the natural water/rain riptide to be way stronger
+    // Lava riptide — right-click in lava starts a short charge then launches
+    @EventHandler
+    public void onPlayerInteract(PlayerInteractEvent event) {
+        if (!event.getAction().isRightClick()) return;
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        Player player = event.getPlayer();
+        if (!scepter.isScepterOfHades(player.getInventory().getItemInMainHand())) return;
+        if (!isInLava(player)) return;
+        if (chargingInLava.contains(player.getUniqueId())) return;
+
+        event.setCancelled(true);
+        chargingInLava.add(player.getUniqueId());
+
+        // Particle charge-up so other players can see it
+        new BukkitRunnable() {
+            int tick = 0;
+            @Override
+            public void run() {
+                if (!player.isOnline() || !scepter.isScepterOfHades(player.getInventory().getItemInMainHand())) {
+                    chargingInLava.remove(player.getUniqueId());
+                    cancel();
+                    return;
+                }
+                player.getWorld().spawnParticle(Particle.FLAME, player.getLocation().add(0, 1, 0),
+                        6, 0.3, 0.3, 0.3, 0.05);
+                player.getWorld().spawnParticle(Particle.LAVA, player.getLocation().add(0, 1, 0),
+                        2, 0.2, 0.2, 0.2, 0);
+                if (++tick >= CHARGE_TICKS) {
+                    cancel();
+                    chargingInLava.remove(player.getUniqueId());
+                    if (isInLava(player)) {
+                        launchInLava(player);
+                    }
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    // Sneak + Drop to activate ring of fire, like the Reaper's Scythe
+    @EventHandler
+    public void onPlayerDropItem(PlayerDropItemEvent event) {
+        Player player = event.getPlayer();
+        if (!player.isSneaking()) return;
+        if (!scepter.isScepterOfHades(event.getItemDrop().getItemStack())) return;
+
+        event.setCancelled(true);
+        activateRingOfFire(player);
+    }
+
+    // Boost the natural water/rain riptide
     @EventHandler
     public void onRiptide(PlayerRiptideEvent event) {
         if (!scepter.isScepterOfHades(event.getItem())) return;
         Player player = event.getPlayer();
-        lavaLaunched.add(player.getUniqueId()); // prevent double-launch
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            Vector vel = player.getVelocity();
-            vel.multiply(2.2);
+            Vector vel = player.getVelocity().multiply(2.2);
             vel.setY(Math.max(vel.getY(), 1.2));
             player.setVelocity(vel);
         }, 1L);
     }
 
-    // Prevent the trident from being thrown
+    // Prevent throwing
     @EventHandler
     public void onProjectileLaunch(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof Trident trident)) return;
@@ -111,24 +144,23 @@ public class ScepterOfHadesListener implements Listener {
     }
 
     private void launchInLava(Player player) {
-        lavaLaunched.add(player.getUniqueId());
         Vector direction = player.getLocation().getDirection();
         direction.setY(Math.max(direction.getY(), 0.5));
         direction.multiply(LAUNCH_POWER);
         player.setVelocity(direction);
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 1.5f, 0.7f);
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, 1.5f, 0.7f);
+        player.getWorld().spawnParticle(Particle.FLAME, player.getLocation(), 30, 0.5, 0.5, 0.5, 0.1);
     }
 
     private boolean isInLava(Player player) {
         Location loc = player.getLocation();
         return loc.getBlock().getType() == Material.LAVA
-                || loc.clone().add(0, 1, 0).getBlock().getType() == Material.LAVA;
+                || loc.clone().add(0, 1, 0).getBlock().getType() == Material.LAVA
+                || loc.clone().add(0, 0.5, 0).getBlock().getType() == Material.LAVA;
     }
 
-    public void triggerAbilityFromClient(Player player) {
-        if (!scepter.isScepterOfHades(player.getInventory().getItemInMainHand())) return;
-
+    private void activateRingOfFire(Player player) {
         long now = System.currentTimeMillis();
         Long last = ringCooldown.get(player.getUniqueId());
         if (last != null && (now - last) < RING_COOLDOWN_MS) {
@@ -138,10 +170,6 @@ public class ScepterOfHadesListener implements Listener {
         }
 
         ringCooldown.put(player.getUniqueId(), now);
-        activateRingOfFire(player);
-    }
-
-    private void activateRingOfFire(Player player) {
         Location center = player.getLocation();
         World world = center.getWorld();
         if (world == null) return;
@@ -178,6 +206,6 @@ public class ScepterOfHadesListener implements Listener {
     }
 
     public void shutdown() {
-        if (mainTask != null) mainTask.cancel();
+        if (fireResTask != null) fireResTask.cancel();
     }
 }
