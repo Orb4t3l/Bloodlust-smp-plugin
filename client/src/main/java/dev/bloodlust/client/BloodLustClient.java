@@ -266,6 +266,19 @@ public class BloodLustClient implements ClientModInitializer {
             return true;
         }
 
+        // Inside isBloodlustItem():
+        if (stack.isOf(Items.TRIDENT) && value >= 1) return true;
+
+// New method:
+
+
         return false;
+    }
+
+    public static boolean isScepterOfHades(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.isOf(Items.TRIDENT)) return false;
+        CustomModelDataComponent cmd = stack.get(DataComponentTypes.CUSTOM_MODEL_DATA);
+        if (cmd == null || cmd.floats().isEmpty()) return false;
+        return cmd.floats().get(0) >= 1;
     }
 }

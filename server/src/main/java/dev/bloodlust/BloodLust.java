@@ -83,7 +83,7 @@ public class BloodLust extends JavaPlugin {
         moddedClientManager.setBladeAbilityCallback(bloodlustBladeListener::triggerAbilityFromClient);
         moddedClientManager.setCloakAbilityCallback(cloakOfTheDeadListener::triggerAbilityFromClient);
         moddedClientManager.setScytheAbilityCallback(reapersScytheListener::triggerAbilityFromClient);
-        moddedClientManager.setScepterAbilityCallback(scepterOfHadesListener::triggerAbilityFromClient);
+
 
         Bukkit.getPluginManager().registerEvents(bloodlustBladeListener, this);
         Bukkit.getPluginManager().registerEvents(bloodboundShieldListener, this);
