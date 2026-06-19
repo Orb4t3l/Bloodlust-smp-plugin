@@ -46,7 +46,7 @@ public class ScepterOfHades {
                 .append(Component.text("Fire Resistance while held", NamedTextColor.GOLD)));
         lore.add(Component.text("Hold right-click in lava to launch.", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.empty());
-        lore.add(Component.text("[Ability] ", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false)
+        lore.add(Component.text("[Sneak+Drop] ", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false)
                 .append(Component.text("Ring of Hellfire", NamedTextColor.RED)));
         lore.add(Component.text("  Erupts a ring of fire around you.", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         meta.lore(lore);
