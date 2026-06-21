@@ -39,8 +39,11 @@ public class BloodRecipeManager {
 
         registerRecipe("bottle", bloodBottle.getRecipeKey(), bloodBottle.createBottle());
         registerRecipe("revive", deathRevive.getRecipeKey(), deathRevive.createDeathRevive());
-        registerRecipe("core", bloodMoonCore.getRecipeKey(), bloodMoonCore.createCore());
+        ItemStack coreResult = bloodMoonCore.createCore();
+        coreResult.setAmount(2);
+        registerRecipe("core", bloodMoonCore.getRecipeKey(), coreResult);
     }
+
 
     public ConfiguredRecipe getRecipe(String id) {
         return getRecipe(id, 1);

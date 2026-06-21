@@ -6,10 +6,12 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
@@ -172,5 +174,14 @@ public class ReapersScytheListener implements Listener {
         if (darknessTask != null) {
             darknessTask.cancel();
         }
+    }
+
+    @EventHandler
+    public void onEntityDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player player)) return;
+        if (!scythe.isReapersScythe(player.getInventory().getItemInMainHand())) return;
+        org.bukkit.Location loc = event.getEntity().getLocation().add(0, 1, 0);
+        loc.getWorld().spawnParticle(Particle.DUST, loc, 20, 0.3, 0.5, 0.3,
+                new Particle.DustOptions(org.bukkit.Color.RED, 1.5f));
     }
 }

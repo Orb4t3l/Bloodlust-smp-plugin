@@ -6,6 +6,7 @@ import dev.bloodlust.BloodLust;
 import org.bukkit.BanList;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
@@ -32,11 +33,13 @@ public class BloodManager {
     private FileConfiguration dataConfig;
     private final NamespacedKey bloodMoonHealthKey;
     private final NamespacedKey bloodPenaltyHealthKey;
+    private final NamespacedKey nightHealthKey;
 
     private final Map<UUID, Integer> playerBlood;
     private final Set<UUID> deathBannedPlayers;
     private final Set<UUID> playersWithBonusHealth;
     private final Set<UUID> playersWithHealthPenalty;
+    private final Set<UUID> playersWithNightHealth;
     private BukkitTask bloodMoonHealthTask;
 
     public static final int DEFAULT_BLOOD = 10;
@@ -52,13 +55,14 @@ public class BloodManager {
         this.dataFile = new File(plugin.getDataFolder(), "blood_data.yml");
         this.bloodMoonHealthKey = new NamespacedKey(plugin, "blood_bonus_health");
         this.bloodPenaltyHealthKey = new NamespacedKey(plugin, "blood_penalty_health");
+        this.nightHealthKey = new NamespacedKey(plugin, "night_bonus_health");
         this.playerBlood = new HashMap<>();
         this.deathBannedPlayers = new HashSet<>();
         this.playersWithBonusHealth = new HashSet<>();
         this.playersWithHealthPenalty = new HashSet<>();
+        this.playersWithNightHealth = new HashSet<>();
 
         Bukkit.getMessenger().registerOutgoingPluginChannel(plugin, LOW_BLOOD_GLOW_CHANNEL);
-
         loadData();
         startBloodMoonHealthTask();
     }
@@ -104,11 +108,7 @@ public class BloodManager {
         for (Map.Entry<UUID, Integer> entry : playerBlood.entrySet()) {
             dataConfig.set("blood." + entry.getKey().toString(), entry.getValue());
         }
-
-        dataConfig.set("deathbanned", deathBannedPlayers.stream()
-                .map(UUID::toString)
-                .toList());
-
+        dataConfig.set("deathbanned", deathBannedPlayers.stream().map(UUID::toString).toList());
         try {
             dataConfig.save(dataFile);
         } catch (IOException e) {
@@ -126,8 +126,8 @@ public class BloodManager {
     }
 
     public void setBlood(UUID playerId, int amount) {
-        int clampedAmount = Math.max(MIN_BLOOD, Math.min(MAX_BLOOD, amount));
-        playerBlood.put(playerId, clampedAmount);
+        int clamped = Math.max(MIN_BLOOD, Math.min(MAX_BLOOD, amount));
+        playerBlood.put(playerId, clamped);
         saveData();
     }
 
@@ -136,27 +136,20 @@ public class BloodManager {
     }
 
     public void addBlood(Player player, int amount) {
-        int currentBlood = getBlood(player);
-        setBlood(player, currentBlood + amount);
+        setBlood(player, getBlood(player) + amount);
     }
 
     public boolean removeBlood(Player player, int amount) {
-        int currentBlood = getBlood(player);
-        int newBlood = currentBlood - amount;
-        if (newBlood < MIN_BLOOD) {
-            return false;
-        }
+        int newBlood = getBlood(player) - amount;
+        if (newBlood < MIN_BLOOD) return false;
         setBlood(player, newBlood);
         return true;
     }
 
     public void decreaseBloodOnDeath(Player player) {
-        int currentBlood = getBlood(player);
-        int newBlood = currentBlood - 1;
+        int newBlood = getBlood(player) - 1;
         setBlood(player, newBlood);
-        if (newBlood <= MIN_BLOOD) {
-            deathBanPlayer(player);
-        }
+        if (newBlood <= MIN_BLOOD) deathBanPlayer(player);
     }
 
     public void deathBanPlayer(Player player) {
@@ -164,49 +157,36 @@ public class BloodManager {
         String playerName = player.getName();
         deathBannedPlayers.add(playerId);
         saveData();
-
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            Bukkit.getBanList(BanList.Type.NAME).addBan(
-                    playerName,
+            Bukkit.getBanList(BanList.Type.NAME).addBan(playerName,
                     "You have lost all your blood and died permanently. You can be revived by another player.",
-                    null,
-                    "BloodLust"
-            );
-            Player onlinePlayer = Bukkit.getPlayer(playerId);
-            if (onlinePlayer != null) {
-                onlinePlayer.kickPlayer("You have lost all your blood!\nYou are now death banned.\nAnother player must revive you.");
-            }
+                    null, "BloodLust");
+            Player online = Bukkit.getPlayer(playerId);
+            if (online != null) online.kickPlayer("You have lost all your blood!\nYou are now death banned.\nAnother player must revive you.");
         }, 5L);
     }
 
-    public boolean isDeathBanned(UUID playerId) {
-        return deathBannedPlayers.contains(playerId);
-    }
-
-    public boolean isDeathBanned(Player player) {
-        return isDeathBanned(player.getUniqueId());
-    }
-
-    public Set<UUID> getDeathBannedPlayers() {
-        return new HashSet<>(deathBannedPlayers);
-    }
+    public boolean isDeathBanned(UUID playerId) { return deathBannedPlayers.contains(playerId); }
+    public boolean isDeathBanned(Player player) { return isDeathBanned(player.getUniqueId()); }
+    public Set<UUID> getDeathBannedPlayers() { return new HashSet<>(deathBannedPlayers); }
 
     public void revivePlayer(UUID playerId) {
         deathBannedPlayers.remove(playerId);
         setBlood(playerId, 3);
         String playerName = Bukkit.getOfflinePlayer(playerId).getName();
-        if (playerName != null) {
-            Bukkit.getBanList(BanList.Type.NAME).pardon(playerName);
-        }
+        if (playerName != null) Bukkit.getBanList(BanList.Type.NAME).pardon(playerName);
         saveData();
     }
 
     public int getBonusHearts(Player player) {
         int blood = getBlood(player);
-        if (blood > BONUS_HEALTH_THRESHOLD) {
-            return blood - BONUS_HEALTH_THRESHOLD;
-        }
-        return 0;
+        return blood > BONUS_HEALTH_THRESHOLD ? blood - BONUS_HEALTH_THRESHOLD : 0;
+    }
+
+    private boolean isNight(Player player) {
+        long time = player.getWorld().getTime();
+        return player.getWorld().getEnvironment() == World.Environment.NORMAL
+                && time >= 13000 && time <= 23000;
     }
 
     private void startBloodMoonHealthTask() {
@@ -227,11 +207,14 @@ public class BloodManager {
 
                     if (isBloodMoon) {
                         applyBloodMoonEffects(player);
-                        if (getBlood(player) < 3) {
-                            playersWithLowBlood.add(player.getUniqueId());
-                        }
+                        removeNightEffects(player);
+                        if (getBlood(player) < 3) playersWithLowBlood.add(player.getUniqueId());
+                    } else if (isNight(player)) {
+                        removeBloodMoonEffects(player);
+                        applyNightEffects(player);
                     } else {
                         removeBloodMoonEffects(player);
+                        removeNightEffects(player);
                     }
                 }
 
@@ -241,17 +224,13 @@ public class BloodManager {
     }
 
     private void sendLowBloodGlowData(Set<UUID> playersWithLowBlood) {
-        if (Bukkit.getOnlinePlayers().isEmpty()) {
-            return;
-        }
-
+        if (Bukkit.getOnlinePlayers().isEmpty()) return;
         ByteArrayDataOutput out = ByteStreams.newDataOutput();
         out.writeInt(playersWithLowBlood.size());
         for (UUID uuid : playersWithLowBlood) {
             out.writeLong(uuid.getMostSignificantBits());
             out.writeLong(uuid.getLeastSignificantBits());
         }
-
         byte[] data = out.toByteArray();
         for (Player player : Bukkit.getOnlinePlayers()) {
             player.sendPluginMessage(plugin, LOW_BLOOD_GLOW_CHANNEL, data);
@@ -261,37 +240,68 @@ public class BloodManager {
     private void applyBloodMoonEffects(Player player) {
         int blood = getBlood(player);
 
-        if (blood < 7) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, EFFECT_DURATION_TICKS, 0, false, true, true));
-        }
-
+        if (blood < 7) player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, EFFECT_DURATION_TICKS, 0, false, true, true));
         if (blood < 5) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, EFFECT_DURATION_TICKS, 0, false, true, true));
             applyHealthPenalty(player, 5 - blood);
         } else {
             removeHealthPenalty(player);
         }
+        if (blood < 3) player.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, EFFECT_DURATION_TICKS, 0, false, true, true));
+        if (blood >= 11) player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, EFFECT_DURATION_TICKS, blood >= 15 ? 1 : 0, false, true, true));
+        if (blood >= 12) player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, EFFECT_DURATION_TICKS, 0, false, true, true));
+        if (blood >= 13) player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, EFFECT_DURATION_TICKS, 0, false, true, true));
+        if (blood >= 14) player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, EFFECT_DURATION_TICKS, 0, false, true, true));
+    }
 
-        if (blood < 3) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, EFFECT_DURATION_TICKS, 0, false, true, true));
+    private void applyNightEffects(Player player) {
+        int blood = getBlood(player);
+
+        if (blood >= 13) player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, EFFECT_DURATION_TICKS, 0, false, true, true));
+        if (blood >= 15) player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, EFFECT_DURATION_TICKS, 0, false, true, true));
+
+        int nightBonusHearts = 0;
+        if (blood >= 17) nightBonusHearts++;
+        if (blood >= 20) nightBonusHearts++;
+
+        if (nightBonusHearts > 0) {
+            applyNightBonusHealth(player, nightBonusHearts);
+        } else {
+            removeNightBonusHealth(player);
+        }
+    }
+
+    private void removeNightEffects(Player player) {
+        removeNightBonusHealth(player);
+    }
+
+    private void applyNightBonusHealth(Player player, int bonusHearts) {
+        double bonus = bonusHearts * 2.0;
+        AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHealth == null) return;
+
+        for (AttributeModifier mod : maxHealth.getModifiers()) {
+            if (mod.getKey().equals(nightHealthKey)) {
+                if (mod.getAmount() == bonus) return;
+                maxHealth.removeModifier(mod);
+                break;
+            }
         }
 
-        if (blood >= 11) {
-            int strengthAmplifier = blood >= 15 ? 1 : 0;
-            player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, EFFECT_DURATION_TICKS, strengthAmplifier, false, true, true));
-        }
+        maxHealth.addModifier(new AttributeModifier(nightHealthKey, bonus, AttributeModifier.Operation.ADD_NUMBER));
+        playersWithNightHealth.add(player.getUniqueId());
+    }
 
-        if (blood >= 12) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, EFFECT_DURATION_TICKS, 0, false, true, true));
+    private void removeNightBonusHealth(Player player) {
+        if (!playersWithNightHealth.contains(player.getUniqueId())) return;
+        AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHealth != null) {
+            maxHealth.getModifiers().stream()
+                    .filter(mod -> mod.getKey().equals(nightHealthKey))
+                    .forEach(maxHealth::removeModifier);
+            if (player.getHealth() > maxHealth.getValue()) player.setHealth(maxHealth.getValue());
         }
-
-        if (blood >= 13) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, EFFECT_DURATION_TICKS, 0, false, true, true));
-        }
-
-        if (blood >= 14) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, EFFECT_DURATION_TICKS, 0, false, true, true));
-        }
+        playersWithNightHealth.remove(player.getUniqueId());
     }
 
     private void removeBloodMoonEffects(Player player) {
@@ -299,82 +309,60 @@ public class BloodManager {
     }
 
     private void applyHealthPenalty(Player player, int heartsToLose) {
-        double healthPenalty = heartsToLose * 2.0;
+        double penalty = heartsToLose * 2.0;
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
-        if (maxHealth != null) {
-            for (AttributeModifier mod : maxHealth.getModifiers()) {
-                if (mod.getKey().equals(bloodPenaltyHealthKey)) {
-                    if (mod.getAmount() == -healthPenalty) {
-                        return;
-                    }
-                    maxHealth.removeModifier(mod);
-                    break;
-                }
-            }
-            AttributeModifier modifier = new AttributeModifier(bloodPenaltyHealthKey, -healthPenalty, AttributeModifier.Operation.ADD_NUMBER);
-            maxHealth.addModifier(modifier);
-            playersWithHealthPenalty.add(player.getUniqueId());
-            if (player.getHealth() > maxHealth.getValue()) {
-                player.setHealth(maxHealth.getValue());
+        if (maxHealth == null) return;
+        for (AttributeModifier mod : maxHealth.getModifiers()) {
+            if (mod.getKey().equals(bloodPenaltyHealthKey)) {
+                if (mod.getAmount() == -penalty) return;
+                maxHealth.removeModifier(mod);
+                break;
             }
         }
+        maxHealth.addModifier(new AttributeModifier(bloodPenaltyHealthKey, -penalty, AttributeModifier.Operation.ADD_NUMBER));
+        playersWithHealthPenalty.add(player.getUniqueId());
+        if (player.getHealth() > maxHealth.getValue()) player.setHealth(maxHealth.getValue());
     }
 
     private void removeHealthPenalty(Player player) {
-        if (!playersWithHealthPenalty.contains(player.getUniqueId())) {
-            return;
-        }
+        if (!playersWithHealthPenalty.contains(player.getUniqueId())) return;
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
-        if (maxHealth != null) {
-            maxHealth.getModifiers().stream()
-                    .filter(mod -> mod.getKey().equals(bloodPenaltyHealthKey))
-                    .forEach(maxHealth::removeModifier);
-        }
+        if (maxHealth != null) maxHealth.getModifiers().stream()
+                .filter(mod -> mod.getKey().equals(bloodPenaltyHealthKey))
+                .forEach(maxHealth::removeModifier);
         playersWithHealthPenalty.remove(player.getUniqueId());
     }
 
     private void applyBonusHealth(Player player, int bonusHearts) {
+        double bonus = bonusHearts * HEALTH_PER_EXTRA_BLOOD;
+        AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHealth == null) return;
+
         if (playersWithBonusHealth.contains(player.getUniqueId())) {
-            AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
-            if (maxHealth != null) {
-                double expectedBonus = bonusHearts * HEALTH_PER_EXTRA_BLOOD;
-                for (AttributeModifier mod : maxHealth.getModifiers()) {
-                    if (mod.getKey().equals(bloodMoonHealthKey)) {
-                        if (mod.getAmount() == expectedBonus) {
-                            return;
-                        }
-                        maxHealth.removeModifier(mod);
-                        break;
-                    }
+            for (AttributeModifier mod : maxHealth.getModifiers()) {
+                if (mod.getKey().equals(bloodMoonHealthKey)) {
+                    if (mod.getAmount() == bonus) return;
+                    maxHealth.removeModifier(mod);
+                    break;
                 }
             }
         }
 
-        AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
-        if (maxHealth != null) {
-            maxHealth.getModifiers().stream()
-                    .filter(mod -> mod.getKey().equals(bloodMoonHealthKey))
-                    .forEach(maxHealth::removeModifier);
-
-            double healthBonus = bonusHearts * HEALTH_PER_EXTRA_BLOOD;
-            AttributeModifier modifier = new AttributeModifier(bloodMoonHealthKey, healthBonus, AttributeModifier.Operation.ADD_NUMBER);
-            maxHealth.addModifier(modifier);
-            playersWithBonusHealth.add(player.getUniqueId());
-        }
+        maxHealth.getModifiers().stream()
+                .filter(mod -> mod.getKey().equals(bloodMoonHealthKey))
+                .forEach(maxHealth::removeModifier);
+        maxHealth.addModifier(new AttributeModifier(bloodMoonHealthKey, bonus, AttributeModifier.Operation.ADD_NUMBER));
+        playersWithBonusHealth.add(player.getUniqueId());
     }
 
     private void removeBonusHealth(Player player) {
-        if (!playersWithBonusHealth.contains(player.getUniqueId())) {
-            return;
-        }
+        if (!playersWithBonusHealth.contains(player.getUniqueId())) return;
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
         if (maxHealth != null) {
             maxHealth.getModifiers().stream()
                     .filter(mod -> mod.getKey().equals(bloodMoonHealthKey))
                     .forEach(maxHealth::removeModifier);
-            if (player.getHealth() > maxHealth.getValue()) {
-                player.setHealth(maxHealth.getValue());
-            }
+            if (player.getHealth() > maxHealth.getValue()) player.setHealth(maxHealth.getValue());
         }
         playersWithBonusHealth.remove(player.getUniqueId());
     }
@@ -389,15 +377,15 @@ public class BloodManager {
     public void onPlayerQuit(Player player) {
         removeBonusHealth(player);
         removeHealthPenalty(player);
+        removeNightBonusHealth(player);
     }
 
     public void shutdown() {
-        if (bloodMoonHealthTask != null) {
-            bloodMoonHealthTask.cancel();
-        }
+        if (bloodMoonHealthTask != null) bloodMoonHealthTask.cancel();
         for (Player player : Bukkit.getOnlinePlayers()) {
             removeBonusHealth(player);
             removeHealthPenalty(player);
+            removeNightBonusHealth(player);
         }
         Bukkit.getMessenger().unregisterOutgoingPluginChannel(plugin, LOW_BLOOD_GLOW_CHANNEL);
         saveData();
