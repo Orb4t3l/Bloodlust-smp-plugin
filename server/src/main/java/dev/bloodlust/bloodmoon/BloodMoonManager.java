@@ -30,6 +30,9 @@ public class BloodMoonManager {
     private static final String BLOOD_MOON_REQUEST_CHANNEL = "bloodlust:bloodmoon_request";
     private static final double STRENGTH_1_DAMAGE_BONUS = 3.0; // Strength 1 adds 3 damage
 
+    private int bloodMoonTicksActive = 0;
+    private static final int BLOOD_MOON_DURATION_TICKS = 72000; // 1 hour
+
     private final BloodLust plugin;
     private final Random random;
     private final Set<UUID> playersWithBonus;
@@ -120,14 +123,14 @@ public class BloodMoonManager {
             }
         }
 
-        // Update boss bar progress during blood moon
-        if (bloodMoonActive && isNight) {
-            updateBossBarProgress(time);
-        }
 
-        // Check for night ending
-        if (bloodMoonActive && (time >= 23000 || time < 13000)) {
-            endBloodMoon(world);
+        if (bloodMoonActive) {
+            bloodMoonTicksActive++;
+            float progress = Math.max(0f, 1f - ((float) bloodMoonTicksActive / BLOOD_MOON_DURATION_TICKS));
+            bloodMoonBossBar.progress(progress);
+            if (bloodMoonTicksActive >= BLOOD_MOON_DURATION_TICKS) {
+                endBloodMoon(world);
+            }
         }
     }
 
