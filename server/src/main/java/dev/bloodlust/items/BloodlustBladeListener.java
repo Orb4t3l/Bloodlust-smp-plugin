@@ -5,12 +5,14 @@ import dev.bloodlust.client.ModdedClientManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -29,10 +31,11 @@ public class BloodlustBladeListener implements Listener {
     private BloodboundShield shield;
     private final Set<UUID> playersWithBloodEffect;
     private final Map<UUID, Long> bloodEffectCooldown;
-    private static final long BLOOD_EFFECT_COOLDOWN_MS = 30000; // 30 second cooldown
-    private static final int BLOOD_EFFECT_DURATION_TICKS = 100; // 5 seconds
-    private static final double BLOOD_EFFECT_DAMAGE = 1.0; // Half heart per tick interval
-    private static final int BLOOD_EFFECT_INTERVAL_TICKS = 10; // Damage every 0.5 seconds
+
+    private static final long BLOOD_EFFECT_COOLDOWN_MS = 30000;
+    private static final int BLOOD_EFFECT_DURATION_TICKS = 200;
+    private static final double BLOOD_EFFECT_DAMAGE = 1.0;
+    private static final int BLOOD_EFFECT_INTERVAL_TICKS = 10;
 
     public BloodlustBladeListener(BloodLust plugin, BloodlustBlade blade, ModdedClientManager moddedClientManager) {
         this.plugin = plugin;
@@ -46,12 +49,20 @@ public class BloodlustBladeListener implements Listener {
         this.shield = shield;
     }
 
+    @EventHandler
+    public void onEntityDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player player)) return;
+        if (!blade.isBloodlustBlade(player.getInventory().getItemInMainHand())) return;
+        org.bukkit.Location loc = event.getEntity().getLocation().add(0, 1, 0);
+        loc.getWorld().spawnParticle(Particle.DUST, loc, 20, 0.3, 0.5, 0.3,
+                new Particle.DustOptions(Color.RED, 1.5f));
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player victim = event.getEntity();
         Player killer = victim.getKiller();
 
-        // Check if killer used bloodlust blade
         if (killer != null) {
             ItemStack weapon = killer.getInventory().getItemInMainHand();
             if (blade.isBloodlustBlade(weapon)) {
@@ -67,7 +78,6 @@ public class BloodlustBladeListener implements Listener {
             }
         }
 
-        // Reset sharpness if victim has bloodlust blade in inventory
         for (ItemStack item : victim.getInventory().getContents()) {
             if (blade.isBloodlustBlade(item)) {
                 blade.resetKillCount(item);
@@ -75,7 +85,6 @@ public class BloodlustBladeListener implements Listener {
             }
         }
 
-        // Also check offhand
         if (blade.isBloodlustBlade(victim.getInventory().getItemInOffHand())) {
             blade.resetKillCount(victim.getInventory().getItemInOffHand());
         }
@@ -84,25 +93,18 @@ public class BloodlustBladeListener implements Listener {
     @EventHandler
     public void onSwapHands(PlayerSwapHandItemsEvent event) {
         Player player = event.getPlayer();
-        ItemStack mainHand = event.getOffHandItem(); // This is what WAS in main hand (being swapped to offhand)
-        ItemStack offHand = event.getMainHandItem(); // This is what WAS in offhand (being swapped to main hand)
+        ItemStack mainHand = event.getOffHandItem();
 
-        // Check if player is holding bloodlust blade in main hand before swap
         if (blade.isBloodlustBlade(mainHand)) {
-            // Modded players use custom keybind, allow normal swap
             if (moddedClientManager.isModdedPlayer(player)) {
-                return; // Let the swap happen normally
+                return;
             }
             event.setCancelled(true);
             activateBloodEffect(player);
         }
     }
 
-    /**
-     * Called when a modded client triggers the ability via custom keybind
-     */
     public void triggerAbilityFromClient(Player player) {
-        // Check if player is holding bloodlust blade in main hand
         ItemStack mainHand = player.getInventory().getItemInMainHand();
         if (blade.isBloodlustBlade(mainHand)) {
             activateBloodEffect(player);
@@ -110,7 +112,6 @@ public class BloodlustBladeListener implements Listener {
     }
 
     private void activateBloodEffect(Player wielder) {
-        // Check cooldown
         long currentTime = System.currentTimeMillis();
         Long lastUse = bloodEffectCooldown.get(wielder.getUniqueId());
         if (lastUse != null && (currentTime - lastUse) < BLOOD_EFFECT_COOLDOWN_MS) {
@@ -120,29 +121,21 @@ public class BloodlustBladeListener implements Listener {
             return;
         }
 
-        // Set cooldown
         bloodEffectCooldown.put(wielder.getUniqueId(), currentTime);
-
         wielder.sendMessage(Component.text("You unleash the Blood Effect!", NamedTextColor.DARK_RED));
 
-        // Apply blood effect to all nearby players
         for (Player target : Bukkit.getOnlinePlayers()) {
-            if (target.equals(wielder)) {
-                continue;
-            }
+            if (target.equals(wielder)) continue;
             if (target.getWorld().equals(wielder.getWorld()) &&
-                target.getLocation().distance(wielder.getLocation()) <= 10) {
+                    target.getLocation().distance(wielder.getLocation()) <= 10) {
                 applyBloodEffect(target, wielder);
             }
         }
     }
 
     private void applyBloodEffect(Player target, Player wielder) {
-        if (playersWithBloodEffect.contains(target.getUniqueId())) {
-            return; // Already affected
-        }
+        if (playersWithBloodEffect.contains(target.getUniqueId())) return;
 
-        // Check if target has Bloodbound Shield - immune to blood effect
         if (shield != null && hasBloodboundShield(target)) {
             target.sendMessage(Component.text("Your Bloodbound Shield protects you from the blood effect!", NamedTextColor.GOLD));
             return;
@@ -161,17 +154,14 @@ public class BloodlustBladeListener implements Listener {
                     if (target.isOnline()) {
                         target.sendMessage(Component.text("The blood effect fades...", NamedTextColor.GRAY));
                     }
-                    this.cancel();
+                    cancel();
                     return;
                 }
 
-                // Apply damage but don't kill (minimum 1 HP)
                 double currentHealth = target.getHealth();
                 if (currentHealth > 1.0) {
-                    double newHealth = Math.max(1.0, currentHealth - BLOOD_EFFECT_DAMAGE);
-                    target.setHealth(newHealth);
-                    // Visual feedback
-                    target.damage(0); // Triggers hurt animation without actual damage
+                    target.setHealth(Math.max(1.0, currentHealth - BLOOD_EFFECT_DAMAGE));
+                    target.damage(0);
                 }
 
                 ticksElapsed += BLOOD_EFFECT_INTERVAL_TICKS;
@@ -188,10 +178,8 @@ public class BloodlustBladeListener implements Listener {
     }
 
     private boolean hasBloodboundShield(Player player) {
-        if (shield == null) {
-            return false;
-        }
+        if (shield == null) return false;
         return shield.isBloodboundShield(player.getInventory().getItemInMainHand()) ||
-               shield.isBloodboundShield(player.getInventory().getItemInOffHand());
+                shield.isBloodboundShield(player.getInventory().getItemInOffHand());
     }
 }
