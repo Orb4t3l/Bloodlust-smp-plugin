@@ -128,6 +128,7 @@ public class BloodManager {
     public void setBlood(UUID playerId, int amount) {
         int clamped = Math.max(MIN_BLOOD, Math.min(MAX_BLOOD, amount));
         playerBlood.put(playerId, clamped);
+        plugin.getAchievementManager().onBloodChanged(Bukkit.getPlayer(playerId), clamped);
         saveData();
     }
 

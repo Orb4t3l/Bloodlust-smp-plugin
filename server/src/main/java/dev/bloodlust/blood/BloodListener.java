@@ -61,10 +61,14 @@ public class BloodListener implements Listener {
         Player player = event.getEntity();
         Player killer = player.getKiller();
 
+
+
         if (killer != null) {
             int killerBlood = bloodManager.getBlood(killer);
+            plugin.getAchievementManager().onPlayerDeath(player, killer);
             if (killerBlood >= BloodManager.MAX_BLOOD) {
                 player.getWorld().dropItemNaturally(player.getLocation(), bloodBottle.createBottle());
+
             } else {
                 bloodManager.addBlood(killer, 1);
                 int newKillerBlood = bloodManager.getBlood(killer);
