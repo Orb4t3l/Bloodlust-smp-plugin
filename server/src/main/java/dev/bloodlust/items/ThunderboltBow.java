@@ -73,6 +73,14 @@ public class ThunderboltBow {
         return item.getItemMeta().getPersistentDataContainer().has(bowKey, PersistentDataType.BOOLEAN);
     }
 
+    public ItemStack createProjectileDisplayItem() {
+        ItemStack item = new ItemStack(Material.STICK);
+        ItemMeta meta = item.getItemMeta();
+        meta.setCustomModelData(2);
+        item.setItemMeta(meta);
+        return item;
+    }
+
     public NamespacedKey getThunderArrowKey() {
         return thunderArrowKey;
     }

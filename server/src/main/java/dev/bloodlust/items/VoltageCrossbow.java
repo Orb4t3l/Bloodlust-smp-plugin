@@ -71,6 +71,14 @@ public class VoltageCrossbow {
         return item.getItemMeta().getPersistentDataContainer().has(crossbowKey, PersistentDataType.BOOLEAN);
     }
 
+    public ItemStack createProjectileDisplayItem() {
+        ItemStack item = new ItemStack(Material.STICK);
+        ItemMeta meta = item.getItemMeta();
+        meta.setCustomModelData(1);
+        item.setItemMeta(meta);
+        return item;
+    }
+
     public NamespacedKey getVoltageArrowKey() {
         return voltageArrowKey;
     }

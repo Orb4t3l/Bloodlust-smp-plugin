@@ -1,6 +1,7 @@
 package dev.bloodlust.listeners;
 
 import dev.bloodlust.BloodLust;
+import dev.bloodlust.items.CustomArrowDisplay;
 import dev.bloodlust.items.VoltageCrossbow;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -47,6 +48,7 @@ public class VoltageCrossbowListener implements Listener {
                 PersistentDataType.BOOLEAN,
                 true
         );
+        CustomArrowDisplay.attach(plugin, arrow, crossbow.createProjectileDisplayItem());
     }
 
     @EventHandler

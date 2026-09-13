@@ -1,6 +1,7 @@
 package dev.bloodlust.listeners;
 
 import dev.bloodlust.BloodLust;
+import dev.bloodlust.items.CustomArrowDisplay;
 import dev.bloodlust.items.ThunderboltBow;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -62,6 +63,8 @@ public class ThunderboltBowListener implements Listener {
                 PersistentDataType.BOOLEAN,
                 true
         );
+        CustomArrowDisplay.attach(plugin, arrow, bow.createProjectileDisplayItem());
+
     }
 
     @EventHandler
@@ -73,6 +76,8 @@ public class ThunderboltBowListener implements Listener {
         // Block hits are ignored entirely — only entity hits count or reset
         if (event.getHitEntity() == null) return;
         if (!(event.getHitEntity() instanceof LivingEntity target)) return;
+
+        plugin.getAchievementManager().checkHeavensLongShot(shooter, arrow.getLocation().distance(shooter.getLocation()));
 
         UUID id = shooter.getUniqueId();
         int streak = entityHitStreak.getOrDefault(id, 0);
