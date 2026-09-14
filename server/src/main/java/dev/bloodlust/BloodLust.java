@@ -1,5 +1,6 @@
 package dev.bloodlust;
 
+import dev.bloodlust.achievements.BloodLustAchievementManager;
 import dev.bloodlust.blood.BloodListener;
 import dev.bloodlust.blood.BloodManager;
 import dev.bloodlust.bloodmoon.BloodMoonManager;
@@ -7,6 +8,8 @@ import dev.bloodlust.client.ModdedClientManager;
 import dev.bloodlust.commands.BloodLustCommand;
 import dev.bloodlust.commands.RecipeViewer;
 import dev.bloodlust.commands.RecipeViewerListener;
+import dev.bloodlust.crown.CrimsonCrownManager;
+import dev.bloodlust.crown.CrownCosmeticListener;
 import dev.bloodlust.items.*;
 import dev.bloodlust.listeners.*;
 import dev.bloodlust.recipes.BloodRecipeManager;
@@ -41,6 +44,9 @@ public class BloodLust extends JavaPlugin {
     private ThunderboltBowListener thunderboltBowListener;
     private ScepterOfHades scepterOfHades;
     private ScepterOfHadesListener scepterOfHadesListener;
+    private CrimsonCrownManager crimsonCrownManager;
+    private CrownCosmeticListener crownCosmeticListener;
+    private BloodLustAchievementManager achievementManager;
 
     @Override
     public void onEnable() {
@@ -92,6 +98,9 @@ public class BloodLust extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(voltageCrossbowListener, this);
         Bukkit.getPluginManager().registerEvents(thunderboltBowListener, this);
         Bukkit.getPluginManager().registerEvents(scepterOfHadesListener, this);
+        achievementManager = new BloodLustAchievementManager(this);
+        crimsonCrownManager = new CrimsonCrownManager(this, bloodManager);
+        crownCosmeticListener = new CrownCosmeticListener(this, crimsonCrownManager);
 
         Bukkit.getPluginManager().registerEvents(new NetheriteArmorBlocker(this), this);
         Bukkit.getPluginManager().registerEvents(new MaceEnchantBlocker(this), this);
@@ -135,6 +144,8 @@ public class BloodLust extends JavaPlugin {
         if (localStormManager != null) localStormManager.shutdown();
         if (phantomListener != null) phantomListener.shutdown();
         if (scepterOfHadesListener != null) scepterOfHadesListener.shutdown();
+        if (crimsonCrownManager != null) crimsonCrownManager.shutdown();
+        if (crownCosmeticListener != null) crownCosmeticListener.shutdown();
 
         getLogger().info("BloodLust has been disabled!");
     }
@@ -155,4 +166,5 @@ public class BloodLust extends JavaPlugin {
     public DeathRevive getDeathRevive() { return deathRevive; }
     public BloodMoonCore getBloodMoonCore() { return bloodMoonCore; }
     public BloodRecipeManager getBloodRecipeManager() { return bloodRecipeManager; }
+    public BloodLustAchievementManager getAchievementManager() { return achievementManager; }
 }

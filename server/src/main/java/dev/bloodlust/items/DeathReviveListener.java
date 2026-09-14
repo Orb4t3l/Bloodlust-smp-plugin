@@ -211,6 +211,11 @@ public class DeathReviveListener implements Listener {
 
         bloodManager.revivePlayer(targetId);
 
+        // Only grant achievement if player is online
+        if (targetPlayer.isOnline()) {
+            plugin.getAchievementManager().onPlayerRevived(targetPlayer.getPlayer());
+        }
+
         // Close inventory
         player.closeInventory();
 
@@ -219,6 +224,8 @@ public class DeathReviveListener implements Listener {
         player.sendMessage(Component.text("You have revived ", NamedTextColor.GREEN)
                 .append(Component.text(targetName, NamedTextColor.GOLD))
                 .append(Component.text("!", NamedTextColor.GREEN)));
+
+
 
         // Broadcast to server
         Bukkit.broadcast(Component.text(targetName, NamedTextColor.GOLD)
