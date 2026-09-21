@@ -16,12 +16,12 @@ public class CustomArrowDisplay {
     public static void attach(BloodLust plugin, AbstractArrow arrow, ItemStack projectileItem) {
         ItemDisplay display = arrow.getWorld().spawn(arrow.getLocation(), ItemDisplay.class, entity -> {
             entity.setItemStack(projectileItem);
-            entity.setBillboard(Display.Billboard.FIXED);
+            entity.setBillboard(Display.Billboard.VERTICAL);
             entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
 
             Transformation transform = entity.getTransformation();
             transform.getLeftRotation().set(new AxisAngle4f((float) Math.toRadians(90), 1, 0, 0));
-            transform.getScale().set(new Vector3f(1.0f, 1.0f, 1.0f));
+            transform.getScale().set(new Vector3f(2.5f, 2.5f, 2.5f));
             entity.setTransformation(transform);
 
             entity.setPersistent(false);
