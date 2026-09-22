@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "bloodlust:entity/equipment/cloak_of_the_dead"
+  }
+}
