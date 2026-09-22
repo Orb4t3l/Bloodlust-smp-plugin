@@ -12,7 +12,7 @@
         "threshold": 1,
         "model": {
           "type": "minecraft:model",
-          "model": "bloodlust:item/septer_of_hades_java_block"
+          "model": "bloodlust:item/scepter_of_hades"
         }
       }
     ]
