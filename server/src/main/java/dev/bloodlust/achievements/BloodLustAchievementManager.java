@@ -5,126 +5,140 @@ import dev.bloodlust.items.BloodboundShield;
 import dev.bloodlust.items.BloodlustBlade;
 import dev.bloodlust.items.CloakOfTheDead;
 import dev.bloodlust.items.ReapersScythe;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
-import org.bukkit.Sound;
-import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.NamespacedKey;
+import org.bukkit.advancement.Advancement;
+import org.bukkit.advancement.AdvancementProgress;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 
 public class BloodLustAchievementManager {
 
     private final BloodLust plugin;
-    private final File dataFile;
-    private final FileConfiguration dataConfig;
-    private final Map<UUID, Set<String>> unlocked = new HashMap<>();
+    private final Map<String, NamespacedKey> advancementKeys = new LinkedHashMap<>();
 
-    private static final Map<String, String> TITLES = Map.ofEntries(
-            Map.entry("phoenix", "The Phoenix"),
-            Map.entry("aw_dang_it", "Aw Dang It"),
-            Map.entry("better_than_10", "Better Than 10"),
-            Map.entry("blood_mastery", "Blood Mastery"),
-            Map.entry("weapon_master", "Weapon Master"),
-            Map.entry("heavens_long_shot", "Heaven's Long Shot"),
-            Map.entry("king_has_been_crowned", "The King Has Been Crowned")
-    );
+    private static final String CRITERIA_ID = "requirement";
 
     public BloodLustAchievementManager(BloodLust plugin) {
         this.plugin = plugin;
-        this.dataFile = new File(plugin.getDataFolder(), "achievements.yml");
-
-        if (!dataFile.exists()) {
-            plugin.getDataFolder().mkdirs();
-            try {
-                dataFile.createNewFile();
-            } catch (IOException e) {
-                plugin.getLogger().severe("Could not create achievements.yml!");
-            }
-        }
-
-        dataConfig = YamlConfiguration.loadConfiguration(dataFile);
-        load();
+        registerAdvancements();
     }
 
-    private void load() {
-        if (!dataConfig.contains("players")) return;
-        for (String uuidStr : dataConfig.getConfigurationSection("players").getKeys(false)) {
-            try {
-                UUID uuid = UUID.fromString(uuidStr);
-                Set<String> achievements = new HashSet<>(dataConfig.getStringList("players." + uuidStr));
-                unlocked.put(uuid, achievements);
-            } catch (IllegalArgumentException ignored) {}
-        }
+    private void registerAdvancements() {
+        registerRoot("root", "minecraft:nether_star", "BloodLust",
+                "Advancements of the Blood Moon", "minecraft:textures/block/nether_wart_block.png");
+
+        registerChild("phoenix", "root", "minecraft:beacon", "The Phoenix",
+                "Revive a death banned player", "task");
+        registerChild("aw_dang_it", "root", "minecraft:netherite_sword", "Aw Dang It",
+                "Kill another player", "task");
+        registerChild("better_than_10", "root", "minecraft:golden_apple", "Better Than 10",
+                "Raise your blood above 10", "task");
+        registerChild("blood_mastery", "better_than_10", "minecraft:heart_of_the_sea", "Blood Mastery",
+                "Reach maximum blood", "goal");
+        registerChild("weapon_master", "aw_dang_it", "minecraft:netherite_axe", "Weapon Master",
+                "Carry all four BloodLust weapons at once", "challenge");
+        registerChild("heavens_long_shot", "root", "minecraft:bow", "Heaven's Long Shot",
+                "Land a Thunderbolt Bow hit from 100 blocks away", "task");
+        registerChild("king_has_been_crowned", "blood_mastery", "minecraft:golden_carrot",
+                "The King Has Been Crowned", "Receive the Crimson Crown", "goal");
     }
 
-    private void save() {
-        for (Map.Entry<UUID, Set<String>> entry : unlocked.entrySet()) {
-            dataConfig.set("players." + entry.getKey(), new java.util.ArrayList<>(entry.getValue()));
+    private void registerRoot(String id, String icon, String title, String description, String background) {
+        NamespacedKey key = new NamespacedKey(plugin, id);
+        if (Bukkit.getAdvancement(key) != null) {
+            advancementKeys.put(id, key);
+            return;
         }
-        try {
-            dataConfig.save(dataFile);
-        } catch (IOException e) {
-            plugin.getLogger().severe("Could not save achievements.yml!");
+
+        String json = "{"
+                + "\"display\":{"
+                + "\"icon\":{\"id\":\"" + icon + "\"},"
+                + "\"title\":{\"text\":\"" + escape(title) + "\"},"
+                + "\"description\":{\"text\":\"" + escape(description) + "\"},"
+                + "\"background\":\"" + background + "\","
+                + "\"frame\":\"task\","
+                + "\"show_toast\":false,"
+                + "\"announce_to_chat\":false"
+                + "},"
+                + "\"criteria\":{\"" + CRITERIA_ID + "\":{\"trigger\":\"minecraft:tick\"}}"
+                + "}";
+
+        Bukkit.getUnsafe().loadAdvancement(key, json);
+        advancementKeys.put(id, key);
+    }
+
+    private void registerChild(String id, String parentId, String icon, String title, String description, String frame) {
+        NamespacedKey key = new NamespacedKey(plugin, id);
+        if (Bukkit.getAdvancement(key) != null) {
+            advancementKeys.put(id, key);
+            return;
         }
+
+        NamespacedKey parentKey = advancementKeys.get(parentId);
+        String json = "{"
+                + "\"parent\":\"" + parentKey.toString() + "\","
+                + "\"display\":{"
+                + "\"icon\":{\"id\":\"" + icon + "\"},"
+                + "\"title\":{\"text\":\"" + escape(title) + "\"},"
+                + "\"description\":{\"text\":\"" + escape(description) + "\"},"
+                + "\"frame\":\"" + frame + "\","
+                + "\"show_toast\":true,"
+                + "\"announce_to_chat\":true"
+                + "},"
+                + "\"criteria\":{\"" + CRITERIA_ID + "\":{\"trigger\":\"minecraft:impossible\"}}"
+                + "}";
+
+        Bukkit.getUnsafe().loadAdvancement(key, json);
+        advancementKeys.put(id, key);
+    }
+
+    private String escape(String text) {
+        return text.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private Advancement getAdvancement(String id) {
+        NamespacedKey key = advancementKeys.get(id);
+        return key == null ? null : Bukkit.getAdvancement(key);
     }
 
     public boolean has(Player player, String id) {
-        return unlocked.getOrDefault(player.getUniqueId(), Set.of()).contains(id);
+        Advancement advancement = getAdvancement(id);
+        if (advancement == null) return false;
+        return player.getAdvancementProgress(advancement).isDone();
     }
 
     public void grant(Player player, String id) {
-        Set<String> playerSet = unlocked.computeIfAbsent(player.getUniqueId(), k -> new HashSet<>());
-        if (playerSet.contains(id)) return;
+        Advancement advancement = getAdvancement(id);
+        if (advancement == null) {
+            plugin.getLogger().warning("Unknown achievement id: " + id);
+            return;
+        }
 
-        playerSet.add(id);
-        save();
-
-        String title = TITLES.getOrDefault(id, id);
-        player.sendMessage(Component.empty());
-        player.sendMessage(Component.text("ACHIEVEMENT UNLOCKED", NamedTextColor.GOLD, TextDecoration.BOLD));
-        player.sendMessage(Component.text(title, NamedTextColor.YELLOW));
-        player.sendMessage(Component.empty());
-        player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
+        AdvancementProgress progress = player.getAdvancementProgress(advancement);
+        if (progress.isDone()) return;
+        progress.awardCriteria(CRITERIA_ID);
     }
 
-    // Call from PlayerDeathEvent handler where you already know killer/victim
     public void onPlayerDeath(Player victim, Player killer) {
         if (killer != null) {
-            checkFirstPlayerKill(killer);
+            grant(killer, "aw_dang_it");
         }
     }
 
-    private final Set<UUID> hasKilledAPlayer = new HashSet<>();
-
-    private void checkFirstPlayerKill(Player killer) {
-        if (hasKilledAPlayer.contains(killer.getUniqueId())) return;
-        hasKilledAPlayer.add(killer.getUniqueId());
-        grant(killer, "aw_dang_it");
-    }
-
-    // Call from DeathReviveListener after a successful revive, passing the revived player
     public void onPlayerRevived(Player revivedPlayer) {
         grant(revivedPlayer, "phoenix");
     }
 
-    // Call from BloodManager whenever blood changes
     public void onBloodChanged(Player player, int newBlood) {
+        if (player == null) return;
         if (newBlood >= 11) grant(player, "better_than_10");
         if (newBlood >= 20) grant(player, "blood_mastery");
     }
 
-    // Call periodically or on inventory change
     public void checkWeaponMaster(Player player, BloodlustBlade blade, BloodboundShield shield,
                                   CloakOfTheDead cloak, ReapersScythe scythe) {
         if (has(player, "weapon_master")) return;
@@ -143,7 +157,6 @@ public class BloodLustAchievementManager {
         }
     }
 
-    // Call from ThunderboltBowListener's onProjectileHit, passing distance from shooter to target
     public void checkHeavensLongShot(Player shooter, double distance) {
         if (distance >= 100) {
             grant(shooter, "heavens_long_shot");
