@@ -13,14 +13,10 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Trident;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerRiptideEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -28,34 +24,25 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Random;
-import java.util.Set;
 import java.util.UUID;
 
 public class ScepterOfHadesListener implements Listener {
 
     private final BloodLust plugin;
     private final ScepterOfHades scepter;
-    private final Random random;
 
     private final Map<UUID, Long> ringCooldown = new HashMap<>();
-    private final Set<UUID> chargingInLava = new HashSet<>();
-
     private BukkitTask fireResTask;
 
     private static final long RING_COOLDOWN_MS = 30000L;
     private static final int RING_RADIUS = 7;
     private static final double RING_DAMAGE = 20.0;
     private static final int FIRE_TICKS = 400;
-    private static final double LAUNCH_POWER = 5.5;
-    private static final long CHARGE_TICKS = 15L;
 
     public ScepterOfHadesListener(BloodLust plugin, ScepterOfHades scepter) {
         this.plugin = plugin;
         this.scepter = scepter;
-        this.random = new Random();
         startFireResTask();
     }
 
@@ -73,45 +60,29 @@ public class ScepterOfHadesListener implements Listener {
         }.runTaskTimer(plugin, 0L, 40L);
     }
 
-    // Lava riptide — right-click in lava starts a short charge then launches
+    // Vanilla riptide now fires naturally once the mixin permits it in lava.
+    // This just enforces lava-only and boosts the resulting launch.
     @EventHandler
-    public void onPlayerInteract(PlayerInteractEvent event) {
-        if (!event.getAction().isRightClick()) return;
-        if (event.getHand() != EquipmentSlot.HAND) return;
+    public void onRiptide(PlayerRiptideEvent event) {
+        if (!scepter.isScepterOfHades(event.getItem())) return;
         Player player = event.getPlayer();
-        if (!scepter.isScepterOfHades(player.getInventory().getItemInMainHand())) return;
-        if (!isInLava(player)) return;
-        if (chargingInLava.contains(player.getUniqueId())) return;
 
-        event.setCancelled(true);
-        chargingInLava.add(player.getUniqueId());
+        if (!isInLava(player)) {
+            event.setCancelled(true);
+            return;
+        }
 
-        // Particle charge-up so other players can see it
-        new BukkitRunnable() {
-            int tick = 0;
-            @Override
-            public void run() {
-                if (!player.isOnline() || !scepter.isScepterOfHades(player.getInventory().getItemInMainHand())) {
-                    chargingInLava.remove(player.getUniqueId());
-                    cancel();
-                    return;
-                }
-                player.getWorld().spawnParticle(Particle.FLAME, player.getLocation().add(0, 1, 0),
-                        6, 0.3, 0.3, 0.3, 0.05);
-                player.getWorld().spawnParticle(Particle.LAVA, player.getLocation().add(0, 1, 0),
-                        2, 0.2, 0.2, 0.2, 0);
-                if (++tick >= CHARGE_TICKS) {
-                    cancel();
-                    chargingInLava.remove(player.getUniqueId());
-                    if (isInLava(player)) {
-                        launchInLava(player);
-                    }
-                }
-            }
-        }.runTaskTimer(plugin, 0L, 1L);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            Vector vel = player.getVelocity().multiply(2.5);
+            vel.setY(Math.max(vel.getY(), 1.3));
+            player.setVelocity(vel);
+
+            player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 1.5f, 0.7f);
+            player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, 1.5f, 0.7f);
+            player.getWorld().spawnParticle(Particle.FLAME, player.getLocation(), 30, 0.5, 0.5, 0.5, 0.1);
+        }, 1L);
     }
 
-    // Sneak + Drop to activate ring of fire, like the Reaper's Scythe
     @EventHandler
     public void onPlayerDropItem(PlayerDropItemEvent event) {
         Player player = event.getPlayer();
@@ -120,37 +91,6 @@ public class ScepterOfHadesListener implements Listener {
 
         event.setCancelled(true);
         activateRingOfFire(player);
-    }
-
-    // Boost the natural water/rain riptide
-    @EventHandler
-    public void onRiptide(PlayerRiptideEvent event) {
-        if (!scepter.isScepterOfHades(event.getItem())) return;
-        Player player = event.getPlayer();
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            Vector vel = player.getVelocity().multiply(2.2);
-            vel.setY(Math.max(vel.getY(), 1.2));
-            player.setVelocity(vel);
-        }, 1L);
-    }
-
-    // Prevent throwing
-    @EventHandler
-    public void onProjectileLaunch(ProjectileLaunchEvent event) {
-        if (!(event.getEntity() instanceof Trident trident)) return;
-        if (!(trident.getShooter() instanceof Player player)) return;
-        if (!scepter.isScepterOfHades(player.getInventory().getItemInMainHand())) return;
-        event.setCancelled(true);
-    }
-
-    private void launchInLava(Player player) {
-        Vector direction = player.getLocation().getDirection();
-        direction.setY(Math.max(direction.getY(), 0.5));
-        direction.multiply(LAUNCH_POWER);
-        player.setVelocity(direction);
-        player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 1.5f, 0.7f);
-        player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, 1.5f, 0.7f);
-        player.getWorld().spawnParticle(Particle.FLAME, player.getLocation(), 30, 0.5, 0.5, 0.5, 0.1);
     }
 
     private boolean isInLava(Player player) {
