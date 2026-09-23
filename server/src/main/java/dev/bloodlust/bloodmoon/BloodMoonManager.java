@@ -125,7 +125,7 @@ public class BloodMoonManager {
 
 
         if (bloodMoonActive) {
-            bloodMoonTicksActive++;
+            bloodMoonTicksActive += 20;
             float progress = Math.max(0f, 1f - ((float) bloodMoonTicksActive / BLOOD_MOON_DURATION_TICKS));
             bloodMoonBossBar.progress(progress);
             if (bloodMoonTicksActive >= BLOOD_MOON_DURATION_TICKS) {

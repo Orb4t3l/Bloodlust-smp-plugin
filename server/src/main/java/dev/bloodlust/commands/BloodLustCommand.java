@@ -42,8 +42,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
     private final ThunderboltBow thunderboltBow;
     private final ScepterOfHades scepterOfHades;
 
-    private final List<String> subCommands = Arrays.asList("give", "bloodmoon", "blood", "extract", "recipe","storm");
-    private final List<String> itemNames = Arrays.asList("blade", "shield",
+    private final List<String> subCommands = Arrays.asList("give", "bloodmoon", "blood", "extract", "recipe", "storm", "achievement", "crown");    private final List<String> itemNames = Arrays.asList("blade", "shield",
             "cloak", "scythe", "mace", "bottle", "revive", "core", "crossbow", "bow", "scepter");
     private final List<String> bloodSubCommands = Arrays.asList("add", "remove");
 
@@ -94,6 +93,11 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
                 return handleRecipe(sender, args);
             case "storm":
                 return handleStorm(sender, args);
+
+            case "achievement":
+                return handleAchievement(sender, args);
+            case "crown":
+                return handleCrown(sender, args);
 
 
             default:
@@ -511,12 +515,37 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
                completions.add("~");
            }
        }
+
    } else if (args.length == 7 && args[0].equalsIgnoreCase("storm")
            && args[1].equalsIgnoreCase("start")) {
        if (sender.hasPermission("bloodlust.admin")) {
            completions.addAll(Arrays.asList("30", "60", "120", "300", "600"));
        }
-   }
+
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("achievement")) {
+            if (sender.hasPermission("bloodlust.admin")) {
+                completions = Bukkit.getOnlinePlayers().stream()
+                        .map(Player::getName)
+                        .filter(name -> name.toLowerCase().startsWith(args[1].toLowerCase()))
+                        .collect(Collectors.toList());
+            }
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("achievement")) {
+            if (sender.hasPermission("bloodlust.admin")) {
+                List<String> ids = Arrays.asList("phoenix", "aw_dang_it", "better_than_10", "blood_mastery", "weapon_master", "heavens_long_shot", "king_has_been_crowned");
+                ids.stream().filter(id -> id.startsWith(args[2].toLowerCase())).forEach(completions::add);
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("crown")) {
+            if (sender.hasPermission("bloodlust.admin")) {
+                completions = Bukkit.getOnlinePlayers().stream()
+                        .map(Player::getName)
+                        .filter(name -> name.toLowerCase().startsWith(args[1].toLowerCase()))
+                        .collect(Collectors.toList());
+            }
+        }
+
+
+
+
 
 
         return completions;
@@ -608,6 +637,55 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
                         x1, z1, x2, z2, duration, world.getName()),
                 NamedTextColor.GRAY));
 
+        return true;
+    }
+
+
+    private boolean handleAchievement(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("bloodlust.admin")) {
+            sender.sendMessage(Component.text("You don't have permission to use this command!", NamedTextColor.RED));
+            return true;
+        }
+
+        if (args.length < 3) {
+            sender.sendMessage(Component.text("Usage: /bl achievement <player> <id>", NamedTextColor.RED));
+            sender.sendMessage(Component.text("IDs: phoenix, aw_dang_it, better_than_10, blood_mastery, weapon_master, heavens_long_shot, king_has_been_crowned", NamedTextColor.GRAY));
+            return true;
+        }
+
+        Player target = Bukkit.getPlayer(args[1]);
+        if (target == null) {
+            sender.sendMessage(Component.text("Player not found: " + args[1], NamedTextColor.RED));
+            return true;
+        }
+
+        plugin.getAchievementManager().grant(target, args[2]);
+        sender.sendMessage(Component.text("Granted '" + args[2] + "' to " + target.getName(), NamedTextColor.GREEN));
+        return true;
+    }
+
+    private boolean handleCrown(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("bloodlust.admin")) {
+            sender.sendMessage(Component.text("You don't have permission to use this command!", NamedTextColor.RED));
+            return true;
+        }
+
+        Player target;
+        if (args.length >= 2) {
+            target = Bukkit.getPlayer(args[1]);
+            if (target == null) {
+                sender.sendMessage(Component.text("Player not found: " + args[1], NamedTextColor.RED));
+                return true;
+            }
+        } else if (sender instanceof Player p) {
+            target = p;
+        } else {
+            sender.sendMessage(Component.text("Please specify a player!", NamedTextColor.RED));
+            return true;
+        }
+
+        plugin.getCrimsonCrownManager().grantCrown(target);
+        sender.sendMessage(Component.text("Crowned " + target.getName(), NamedTextColor.GREEN));
         return true;
     }
 
