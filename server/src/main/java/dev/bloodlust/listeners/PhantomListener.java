@@ -25,6 +25,7 @@ public class PhantomListener implements Listener {
     // Extra phantom wave every 15 seconds during a blood moon
     private static final long SPAWN_INTERVAL_TICKS = 300L;
     private static final int EXTRA_PHANTOMS_PER_PLAYER = 3;
+    private static final int MAX_ACTIVE_PHANTOMS_PER_PLAYER = 4;
     // Horizontal spread 15–45 blocks from the player
     private static final int SPREAD_MIN = 15;
     private static final int SPREAD_MAX = 45;
@@ -76,6 +77,13 @@ public class PhantomListener implements Listener {
     }
 
     private void spawnPhantomNear(Player player) {
+        long nearbyCount = player.getWorld().getNearbyEntities(player.getLocation(), SPREAD_MAX, 30, SPREAD_MAX).stream()
+                .filter(entity -> entity.getType() == EntityType.PHANTOM)
+                .count();
+        if (nearbyCount >= MAX_ACTIVE_PHANTOMS_PER_PLAYER) {
+            return;
+        }
+
         double angle = random.nextDouble() * 2 * Math.PI;
         double distance = SPREAD_MIN + random.nextDouble() * (SPREAD_MAX - SPREAD_MIN);
         double x = player.getLocation().getX() + distance * Math.cos(angle);

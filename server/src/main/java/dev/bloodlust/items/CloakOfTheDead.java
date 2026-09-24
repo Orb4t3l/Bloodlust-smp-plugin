@@ -1,15 +1,18 @@
 package dev.bloodlust.items;
 
 import dev.bloodlust.BloodLust;
+import io.papermc.paper.datacomponent.item.Equippable;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ArmorMeta;
+import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.inventory.meta.trim.TrimMaterial;
 import org.bukkit.inventory.meta.trim.TrimPattern;
@@ -32,6 +35,9 @@ public class CloakOfTheDead {
     public ItemStack createCloak() {
         ItemStack cloak = new ItemStack(Material.NETHERITE_CHESTPLATE);
         ArmorMeta meta = (ArmorMeta) cloak.getItemMeta();
+        meta.setEquippable((EquippableComponent) Equippable.equippable(EquipmentSlot.CHEST)
+                .assetId(new NamespacedKey("bloodlust", "cloak_of_the_dead"))
+                .build());
 
         // Set name
         meta.displayName(Component.text("Cloak of the Dead", NamedTextColor.DARK_PURPLE, TextDecoration.BOLD)
@@ -44,6 +50,7 @@ public class CloakOfTheDead {
         // Make unbreakable
         meta.setUnbreakable(true);
         meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+        meta.setCustomModelData(1);
 
         // Set lore
         List<Component> lore = new ArrayList<>();
