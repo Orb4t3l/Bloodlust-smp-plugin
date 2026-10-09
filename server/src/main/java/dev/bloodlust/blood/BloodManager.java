@@ -207,6 +207,7 @@ public class BloodManager {
                     }
 
                     if (isBloodMoon) {
+                        applyLowBloodEffects(player);
                         applyBloodMoonEffects(player);
                         removeNightEffects(player);
                         if (getBlood(player) < 3) playersWithLowBlood.add(player.getUniqueId());
@@ -238,17 +239,27 @@ public class BloodManager {
         }
     }
 
-    private void applyBloodMoonEffects(Player player) {
+    private void applyLowBloodEffects(Player player) {
         int blood = getBlood(player);
 
-        if (blood < 7) player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, EFFECT_DURATION_TICKS, 0, false, true, true));
-        if (blood < 5) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, EFFECT_DURATION_TICKS, 0, false, true, true));
-            applyHealthPenalty(player, 5 - blood);
+        if (blood < 10) player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, EFFECT_DURATION_TICKS, 0, false, true, true));
+        if (blood < 7) player.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, EFFECT_DURATION_TICKS, 0, false, true, true));
+        if (blood < 5) player.addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, EFFECT_DURATION_TICKS, 0, false, true, true));
+        if (blood < 3) player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, EFFECT_DURATION_TICKS, 0, false, true, true));
+        if (blood < 2) player.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, EFFECT_DURATION_TICKS, 0, false, true, true));
+
+        int heartsToLose = blood < 10 ? (int) Math.ceil((10 - blood) / 3.0) : 0;
+        heartsToLose = Math.min(heartsToLose, 3);
+        if (heartsToLose > 0) {
+            applyHealthPenalty(player, heartsToLose);
         } else {
             removeHealthPenalty(player);
         }
-        if (blood < 3) player.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, EFFECT_DURATION_TICKS, 0, false, true, true));
+    }
+
+    private void applyBloodMoonEffects(Player player) {
+        int blood = getBlood(player);
+
         if (blood >= 11) player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, EFFECT_DURATION_TICKS, blood >= 15 ? 1 : 0, false, true, true));
         if (blood >= 12) player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, EFFECT_DURATION_TICKS, 0, false, true, true));
         if (blood >= 13) player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, EFFECT_DURATION_TICKS, 0, false, true, true));
