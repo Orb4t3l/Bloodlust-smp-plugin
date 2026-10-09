@@ -33,8 +33,8 @@ public class BloodLustAchievementManager {
 
         registerChild("phoenix", "root", "minecraft:beacon", "The Phoenix",
                 "Revive a death banned player", "task");
-        registerChild("aw_dang_it", "root", "minecraft:netherite_sword", "Aw Dang It",
-                "Kill another player", "task");
+        registerChild("aw_dang_it", "root", "minecraft:skeleton_skull", "Aw Dang It",
+                "Die for the first time", "task");
         registerChild("better_than_10", "root", "minecraft:golden_apple", "Better Than 10",
                 "Raise your blood above 10", "task");
         registerChild("blood_mastery", "better_than_10", "minecraft:heart_of_the_sea", "Blood Mastery",
@@ -124,9 +124,7 @@ public class BloodLustAchievementManager {
     }
 
     public void onPlayerDeath(Player victim, Player killer) {
-        if (killer != null) {
-            grant(killer, "aw_dang_it");
-        }
+        grant(victim, "aw_dang_it");
     }
 
     public void onPlayerRevived(Player revivedPlayer) {
