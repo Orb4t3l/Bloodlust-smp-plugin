@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class BloodLustCommand implements CommandExecutor, TabCompleter {
@@ -246,7 +247,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
 
         // Give items
         for (int i = 0; i < amount; i++) {
-            target.getInventory().addItem(item.clone());
+            giveOrDrop(target, item.clone());
         }
 
         String amountStr = amount > 1 ? amount + "x " : "";
@@ -378,7 +379,7 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
         bloodManager.removeBlood(player, 1);
 
         // Give blood bottle
-        player.getInventory().addItem(bloodBottle.createBottle());
+        giveOrDrop(player, bloodBottle.createBottle());
 
         int newBlood = bloodManager.getBlood(player);
         sender.sendMessage(Component.text("You extracted a Blood Bottle. ", NamedTextColor.DARK_RED)
@@ -706,6 +707,13 @@ public class BloodLustCommand implements CommandExecutor, TabCompleter {
             return relativeBase + (offset.isEmpty() ? 0 : Double.parseDouble(offset));
         }
         return Double.parseDouble(input);
+    }
+
+    private void giveOrDrop(Player player, ItemStack item) {
+        Map<Integer, ItemStack> leftover = player.getInventory().addItem(item);
+        for (ItemStack remaining : leftover.values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), remaining);
+        }
     }
 
 
