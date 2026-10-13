@@ -14,6 +14,7 @@ import dev.bloodlust.items.*;
 import dev.bloodlust.listeners.*;
 import dev.bloodlust.recipes.BloodRecipeManager;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class BloodLust extends JavaPlugin {
@@ -91,6 +92,8 @@ public class BloodLust extends JavaPlugin {
         moddedClientManager.setScytheAbilityCallback(reapersScytheListener::triggerAbilityFromClient);
 
 
+
+
         Bukkit.getPluginManager().registerEvents(bloodlustBladeListener, this);
         Bukkit.getPluginManager().registerEvents(bloodboundShieldListener, this);
         Bukkit.getPluginManager().registerEvents(cloakOfTheDeadListener, this);
@@ -99,6 +102,11 @@ public class BloodLust extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(thunderboltBowListener, this);
         Bukkit.getPluginManager().registerEvents(scepterOfHadesListener, this);
         achievementManager = new BloodLustAchievementManager(this);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                achievementManager.checkWeaponMaster(player, bloodlustBlade, bloodboundShield, cloakOfTheDead, reapersScythe);
+            }
+        }, 100L, 100L);
         crimsonCrownManager = new CrimsonCrownManager(this, bloodManager);
         crownCosmeticListener = new CrownCosmeticListener(this, crimsonCrownManager);
 
@@ -167,4 +175,10 @@ public class BloodLust extends JavaPlugin {
     public BloodMoonCore getBloodMoonCore() { return bloodMoonCore; }
     public BloodRecipeManager getBloodRecipeManager() { return bloodRecipeManager; }
     public BloodLustAchievementManager getAchievementManager() { return achievementManager; }
+    public LocalStormManager getLocalStormManager() { return localStormManager; }
+    public PhantomListener getPhantomListener() { return phantomListener; }
+    public ScepterOfHadesListener getScepterOfHadesListener() { return scepterOfHadesListener; }
+    public CrimsonCrownManager getCrimsonCrownManager() { return crimsonCrownManager; }
+    public CrownCosmeticListener getCrownCosmeticListener() { return crownCosmeticListener; }
+    public DragonEggListener getDragonEggListener() { return dragonEggListener; }
 }
