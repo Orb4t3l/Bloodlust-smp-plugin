@@ -197,6 +197,8 @@ public class BloodMoonManager {
         }
 
         bloodMoonActive = true;
+        bloodMoonTicksActive = 0;
+        bloodMoonBossBar.progress(1.0f);
         plugin.getLogger().info("Blood Moon has started! (Natural: " + natural + ")");
 
         // Start achievement tracking
@@ -229,6 +231,7 @@ public class BloodMoonManager {
         achievementManager.onBloodMoonEnd();
 
         bloodMoonActive = false;
+        bloodMoonTicksActive = 0;
         plugin.getLogger().info("Blood Moon has ended!");
 
         // Announce end
