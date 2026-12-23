@@ -8,7 +8,7 @@
             "index": 0,
             "fallback": {
                 "type": "minecraft:special",
-                "base": "minecraft:shield",
+                "base": "minecraft:item/shield_blocking",
                 "model": {
                     "type": "minecraft:shield"
                 }
@@ -29,7 +29,7 @@
             "index": 0,
             "fallback": {
                 "type": "minecraft:special",
-                "base": "minecraft:shield",
+                "base": "minecraft:item/shield",
                 "model": {
                     "type": "minecraft:shield"
                 }
